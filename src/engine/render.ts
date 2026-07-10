@@ -1,0 +1,902 @@
+import { ARCHETYPES } from './archetypes';
+import { combineSeeds, Rng } from './random';
+import { HU, iso, mix, poly, pts, round1, shade, TILE_H, TILE_W } from './iso';
+import type {
+  BoatItem,
+  BridgeItem,
+  BuildingItem,
+  PersonItem,
+  RenderOptions,
+  Scene,
+  SceneItem,
+  TowerItem,
+  TramItem,
+  TreeItem,
+  WeatherInfo,
+} from './types';
+
+const FLOOR = 0.62; // height units per building floor
+const WD = 0.34; // water recess depth (hu)
+const PD = 1.3; // plate thickness (hu)
+
+const EARTH = '#9c8a76';
+const QUAY = '#98a0a6';
+const WINDOW = '#3d4650';
+const WINDOW_LIT = '#f6d488';
+
+interface Mood {
+  grayT: number; // wash toward gray (overcast/rain/fog)
+  nightT: number; // wash toward night blue
+  snow: boolean;
+}
+
+function moodFor(weather: WeatherInfo | undefined, hour: number): Mood {
+  const cond = weather?.condition ?? 'clear';
+  const isNight = weather ? !weather.isDay : hour < 6 || hour >= 21;
+  const dusk = !isNight && (hour < 8 || hour >= 19) ? 0.22 : 0;
+  let grayT = 0;
+  if (cond === 'partly') grayT = 0.06;
+  if (cond === 'overcast' || cond === 'drizzle') grayT = 0.16;
+  if (cond === 'rain' || cond === 'fog') grayT = 0.22;
+  if (cond === 'thunder') grayT = 0.32;
+  return { grayT, nightT: isNight ? 0.52 : dusk, snow: cond === 'snow' };
+}
+
+/**
+ * Render a generated scene to a self-contained SVG string.
+ * Works in the browser, in react-native-svg (SvgXml), and for widget PNGs.
+ */
+export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
+  const N = scene.size;
+  const width = opts.width ?? 1024;
+  const hour = opts.hour ?? 12;
+  const minute = opts.minute ?? 0;
+  const mood = moodFor(opts.weather, hour);
+  const cond = opts.weather?.condition ?? 'clear';
+  const night = mood.nightT > 0.4;
+  const rng = new Rng(combineSeeds(scene.seed, 'render'));
+  const arch = ARCHETYPES[scene.archetype];
+
+  const out: string[] = [];
+  const put = (s: string) => out.push(s);
+
+  /** Color pipeline: face shade → snow wash (tops) → weather wash → night wash. */
+  const C = (base: string, faceShade = 1, snowTop = false): string => {
+    let c = shade(base, faceShade);
+    if (mood.snow && snowTop) c = mix(c, '#eef1f4', 0.72);
+    if (mood.grayT > 0) c = mix(c, '#8f959d', mood.grayT);
+    if (mood.nightT > 0) c = mix(c, '#2f3747', mood.nightT);
+    return c;
+  };
+  const face = (corners: Array<[number, number, number]>, fill: string) =>
+    put(poly(corners, fill));
+
+  // --- viewBox ----------------------------------------------------------
+  const contentW = N * TILE_W + 90;
+  const headroom = 10.2 * HU;
+  const contentH = headroom + N * TILE_H + PD * HU + 70;
+  const side = Math.max(contentW, contentH);
+  const vbX = -side / 2;
+  const vbY = -headroom - (side - contentH) / 2;
+  put(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width}" viewBox="${round1(vbX)} ${round1(vbY)} ${side} ${side}">`
+  );
+  put(
+    `<defs><filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>` +
+      `<filter id="soft2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter></defs>`
+  );
+
+  // --- background --------------------------------------------------------
+  if (opts.background !== 'transparent') {
+    const bgTop = night ? '#262c3a' : C('#dbd9d6', 1);
+    const bgBot = night ? '#1d222d' : C('#c9c7c3', 1);
+    put(
+      `<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bgTop}"/><stop offset="1" stop-color="${bgBot}"/></linearGradient>` +
+        `<rect x="${vbX}" y="${vbY}" width="${side}" height="${side}" fill="url(#bg)"/>`
+    );
+    if (night && (cond === 'clear' || cond === 'partly')) {
+      // Stars + moon.
+      for (let i = 0; i < 26; i++) {
+        const sx = vbX + rng.next() * side;
+        const sy = vbY + rng.next() * headroom * 0.9;
+        put(`<circle cx="${round1(sx)}" cy="${round1(sy)}" r="${rng.chance(0.3) ? 1.6 : 1}" fill="#dfe6f2" opacity="${round1(rng.range(0.4, 0.95))}"/>`);
+      }
+      const mx = vbX + side * 0.78;
+      const my = vbY + side * 0.14;
+      put(`<circle cx="${mx}" cy="${my}" r="26" fill="#e8e4d8" opacity="0.9"/><circle cx="${mx - 11}" cy="${my - 5}" r="24" fill="#262c3a" opacity="0.9"/>`);
+    }
+  }
+
+  // --- plate drop shadow ---------------------------------------------------
+  const shadowY = N * TILE_H + PD * HU + 16;
+  put(
+    `<ellipse cx="0" cy="${shadowY}" rx="${N * (TILE_W / 2) * 1.02}" ry="${N * TILE_H * 0.17}" fill="#000" opacity="${night ? 0.3 : 0.16}" filter="url(#soft2)"/>`
+  );
+
+  // --- plate side faces (per-edge-cell, water-aware "sliced" look) -------
+  const isWater = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < N && y < N && scene.cells[y][x] === 'water';
+
+  // Front-left face: along y = N.
+  for (let x = 0; x < N; x++) {
+    const water = isWater(x, N - 1);
+    const top = water ? -WD : 0;
+    if (water) {
+      // Water cross-section, then earth below the channel bed.
+      face(
+        [
+          [x, N, top],
+          [x + 1, N, top],
+          [x + 1, N, -0.62],
+          [x, N, -0.62],
+        ],
+        C(arch.water, 0.68)
+      );
+      face(
+        [
+          [x, N, -0.62],
+          [x + 1, N, -0.62],
+          [x + 1, N, -PD],
+          [x, N, -PD],
+        ],
+        C(EARTH, 0.84)
+      );
+    } else {
+      face(
+        [
+          [x, N, 0],
+          [x + 1, N, 0],
+          [x + 1, N, -0.14],
+          [x, N, -0.14],
+        ],
+        C(arch.cobble, 0.7)
+      );
+      face(
+        [
+          [x, N, -0.14],
+          [x + 1, N, -0.14],
+          [x + 1, N, -PD],
+          [x, N, -PD],
+        ],
+        C(EARTH, 0.84)
+      );
+    }
+  }
+  // Front-right face: along x = N.
+  for (let y = 0; y < N; y++) {
+    const water = isWater(N - 1, y);
+    const top = water ? -WD : 0;
+    if (water) {
+      face(
+        [
+          [N, y, top],
+          [N, y + 1, top],
+          [N, y + 1, -0.62],
+          [N, y, -0.62],
+        ],
+        C(arch.water, 0.55)
+      );
+      face(
+        [
+          [N, y, -0.62],
+          [N, y + 1, -0.62],
+          [N, y + 1, -PD],
+          [N, y, -PD],
+        ],
+        C(EARTH, 0.62)
+      );
+    } else {
+      face(
+        [
+          [N, y, 0],
+          [N, y + 1, 0],
+          [N, y + 1, -0.14],
+          [N, y, -0.14],
+        ],
+        C(arch.cobble, 0.56)
+      );
+      face(
+        [
+          [N, y, -0.14],
+          [N, y + 1, -0.14],
+          [N, y + 1, -PD],
+          [N, y, -PD],
+        ],
+        C(EARTH, 0.62)
+      );
+    }
+  }
+
+  // --- ground cells --------------------------------------------------------
+  const groundColor = (kind: string): string => {
+    switch (kind) {
+      case 'street':
+        return arch.street;
+      case 'water':
+        return arch.water;
+      case 'park':
+        return arch.park;
+      case 'plaza':
+        return mix(arch.cobble, '#d8cbb2', 0.35);
+      default:
+        return arch.cobble;
+    }
+  };
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const kind = scene.cells[y][x];
+      const z = kind === 'water' ? -WD : 0;
+      const snowTop = kind !== 'water';
+      face(
+        [
+          [x, y, z],
+          [x + 1, y, z],
+          [x + 1, y + 1, z],
+          [x, y + 1, z],
+        ],
+        C(groundColor(kind), 1, snowTop)
+      );
+      if (kind === 'water' && !mood.snow) {
+        // Little wave glints.
+        const p1 = iso(x + rng.range(0.15, 0.4), y + rng.range(0.2, 0.8), z);
+        put(
+          `<path d="M ${round1(p1.x)} ${round1(p1.y)} q 6 -2.4 12 0 q 6 2.4 12 0" stroke="#ffffff" stroke-width="1.4" fill="none" opacity="0.42"/>`
+        );
+      } else if ((kind === 'cobble' || kind === 'plaza') && rng.chance(0.5)) {
+        // Subtle cobblestone flecks.
+        const p = iso(x + rng.range(0.2, 0.8), y + rng.range(0.2, 0.8), 0);
+        put(
+          `<ellipse cx="${round1(p.x)}" cy="${round1(p.y)}" rx="3.4" ry="1.7" fill="${C(arch.cobble, rng.chance(0.5) ? 0.92 : 1.08, true)}"/>`
+        );
+      } else if (kind === 'park' && rng.chance(0.6)) {
+        const p = iso(x + rng.range(0.2, 0.8), y + rng.range(0.2, 0.8), 0);
+        put(`<ellipse cx="${round1(p.x)}" cy="${round1(p.y)}" rx="4.5" ry="2.2" fill="${C(arch.park, 1.1, true)}"/>`);
+      } else if (kind === 'street') {
+        // Faint lane line along the street's long axis (drawn sparsely).
+        if (rng.chance(0.0)) put('');
+      }
+    }
+  }
+  // Quay walls where land meets recessed water (visible walls face +x / +y).
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      if (scene.cells[y][x] !== 'water') continue;
+      if (x > 0 && scene.cells[y][x - 1] !== 'water') {
+        face(
+          [
+            [x, y, 0],
+            [x, y + 1, 0],
+            [x, y + 1, -WD - 0.06],
+            [x, y, -WD - 0.06],
+          ],
+          C(QUAY, 0.62)
+        );
+      }
+      if (y > 0 && scene.cells[y - 1][x] !== 'water') {
+        face(
+          [
+            [x, y, 0],
+            [x + 1, y, 0],
+            [x + 1, y, -WD - 0.06],
+            [x, y, -WD - 0.06],
+          ],
+          C(QUAY, 0.8)
+        );
+      }
+    }
+  }
+
+  // --- items, painter-sorted ----------------------------------------------
+  const depthOf = (it: SceneItem): number => {
+    switch (it.kind) {
+      case 'building':
+      case 'tower':
+        return it.x + it.y + (it.w + it.d) / 2;
+      case 'bridge':
+        return it.x + it.y + (it.axis === 'x' ? it.span : 1) / 2 + 0.5;
+      case 'balloon':
+        return 1000;
+      default:
+        return it.x + it.y;
+    }
+  };
+  const sorted = [...scene.items].sort((a, b) => depthOf(a) - depthOf(b));
+  for (const it of sorted) {
+    switch (it.kind) {
+      case 'building':
+        drawBuilding(it);
+        break;
+      case 'tower':
+        drawTower(it);
+        break;
+      case 'tree':
+        drawTree(it);
+        break;
+      case 'tram':
+        drawTram(it);
+        break;
+      case 'boat':
+        drawBoat(it);
+        break;
+      case 'bridge':
+        drawBridge(it);
+        break;
+      case 'person':
+        drawPerson(it);
+        break;
+      case 'fountain': {
+        const c = iso(it.x, it.y, 0);
+        put(`<ellipse cx="${round1(c.x)}" cy="${round1(c.y)}" rx="14" ry="7" fill="${C('#aab4ba', 0.9)}"/>`);
+        put(`<ellipse cx="${round1(c.x)}" cy="${round1(c.y) - 2}" rx="10" ry="5" fill="${C(arch.water, 1.15)}"/>`);
+        put(`<circle cx="${round1(c.x)}" cy="${round1(c.y) - 9}" r="2.4" fill="#ffffff" opacity="0.85"/>`);
+        put(`<circle cx="${round1(c.x) - 4}" cy="${round1(c.y) - 6}" r="1.4" fill="#ffffff" opacity="0.7"/>`);
+        put(`<circle cx="${round1(c.x) + 4}" cy="${round1(c.y) - 6}" r="1.4" fill="#ffffff" opacity="0.7"/>`);
+        break;
+      }
+      case 'balloon': {
+        const c = iso(it.x, it.y, 8.2);
+        put(`<line x1="${round1(c.x)}" y1="${round1(c.y) + 14}" x2="${round1(c.x)}" y2="${round1(c.y) + 24}" stroke="${C('#7a6a58', 1)}" stroke-width="1.2"/>`);
+        put(`<circle cx="${round1(c.x)}" cy="${round1(c.y)}" r="15" fill="${C(it.color, 1)}"/>`);
+        put(`<path d="M ${round1(c.x) - 15} ${round1(c.y)} a 15 15 0 0 1 30 0" fill="${C(it.color, 1.25)}" opacity="0.5"/>`);
+        put(`<rect x="${round1(c.x) - 4}" y="${round1(c.y) + 23}" width="8" height="6" rx="1.4" fill="${C('#8a6f4d', 1)}"/>`);
+        break;
+      }
+      case 'flag': {
+        const c = iso(it.x, it.y, 0);
+        const top = c.y - 1.9 * HU;
+        put(`<line x1="${round1(c.x)}" y1="${round1(c.y)}" x2="${round1(c.x)}" y2="${round1(top)}" stroke="${C('#6a655e', 1)}" stroke-width="1.6"/>`);
+        put(`<polygon points="${round1(c.x)},${round1(top)} ${round1(c.x) + 14},${round1(top) + 4} ${round1(c.x)},${round1(top) + 8}" fill="${C(it.color, 1)}"/>`);
+        break;
+      }
+    }
+  }
+
+  // --- clouds ---------------------------------------------------------------
+  if (cond === 'partly' || cond === 'overcast') {
+    const n = cond === 'partly' ? 2 : 4;
+    for (let i = 0; i < n; i++) {
+      const cx = vbX + side * rng.range(0.22, 0.78);
+      const cy = vbY + headroom * rng.range(0.3, 0.75);
+      const s = rng.range(0.8, 1.3);
+      const fill = night ? '#3a4152' : '#f4f4f2';
+      put(
+        `<g opacity="${cond === 'overcast' ? 0.92 : 0.85}" filter="url(#soft)">` +
+          `<ellipse cx="${round1(cx)}" cy="${round1(cy)}" rx="${round1(52 * s)}" ry="${round1(17 * s)}" fill="${fill}"/>` +
+          `<ellipse cx="${round1(cx - 26 * s)}" cy="${round1(cy + 4 * s)}" rx="${round1(30 * s)}" ry="${round1(13 * s)}" fill="${fill}"/>` +
+          `<ellipse cx="${round1(cx + 24 * s)}" cy="${round1(cy + 3 * s)}" rx="${round1(34 * s)}" ry="${round1(14 * s)}" fill="${fill}"/></g>`
+      );
+    }
+  }
+
+  // --- weather particles ------------------------------------------------------
+  if (cond === 'rain' || cond === 'drizzle' || cond === 'thunder') {
+    const n = cond === 'drizzle' ? 70 : 130;
+    const len = cond === 'drizzle' ? 9 : 15;
+    const op = cond === 'drizzle' ? 0.4 : 0.55;
+    const parts: string[] = [];
+    for (let i = 0; i < n; i++) {
+      const x = vbX + rng.next() * side;
+      const y = vbY + rng.next() * side;
+      const l = len * rng.range(0.7, 1.3);
+      parts.push(`M ${round1(x)} ${round1(y)} l ${round1(l * 0.22)} ${round1(l)}`);
+    }
+    put(`<path d="${parts.join(' ')}" stroke="${night ? '#aebacc' : '#ffffff'}" stroke-width="1.5" stroke-linecap="round" opacity="${op}" fill="none"/>`);
+    if (cond === 'thunder') {
+      const bx = vbX + side * rng.range(0.3, 0.7);
+      const by = vbY + side * 0.12;
+      put(
+        `<polygon points="${round1(bx)},${round1(by)} ${round1(bx - 14)},${round1(by + 52)} ${round1(bx + 2)},${round1(by + 52)} ${round1(bx - 10)},${round1(by + 96)} ${round1(bx + 22)},${round1(by + 40)} ${round1(bx + 6)},${round1(by + 40)} ${round1(bx + 18)},${round1(by)}" fill="#ffe9a8" opacity="0.9"/>`
+      );
+    }
+  } else if (cond === 'snow') {
+    for (let i = 0; i < 110; i++) {
+      const x = vbX + rng.next() * side;
+      const y = vbY + rng.next() * side;
+      put(`<circle cx="${round1(x)}" cy="${round1(y)}" r="${round1(rng.range(1.1, 2.6))}" fill="#ffffff" opacity="${round1(rng.range(0.5, 0.95))}"/>`);
+    }
+  } else if (cond === 'fog') {
+    for (let i = 0; i < 3; i++) {
+      const y = N * TILE_H * (0.25 + 0.25 * i);
+      put(
+        `<ellipse cx="${round1(vbX + side * rng.range(0.35, 0.65))}" cy="${round1(y)}" rx="${round1(side * 0.42)}" ry="${round1(26 + 8 * i)}" fill="${night ? '#3c4354' : '#e8e9ea'}" opacity="0.5" filter="url(#soft2)"/>`
+      );
+    }
+  }
+
+  put('</svg>');
+  return out.join('');
+
+  // ==========================================================================
+  // Item painters (closures over the color pipeline)
+  // ==========================================================================
+
+  function wallsAndWindows(
+    x: number,
+    y: number,
+    w: number,
+    d: number,
+    z1: number,
+    wall: string,
+    floors: number,
+    withDoor: boolean
+  ) {
+    face(
+      [
+        [x, y + d, z1],
+        [x + w, y + d, z1],
+        [x + w, y + d, 0],
+        [x, y + d, 0],
+      ],
+      C(wall, 0.9)
+    );
+    face(
+      [
+        [x + w, y, z1],
+        [x + w, y + d, z1],
+        [x + w, y + d, 0],
+        [x + w, y, 0],
+      ],
+      C(wall, 0.73)
+    );
+    // Windows on both visible faces. Soft contrast: window color derives
+    // from the wall so facades read calm from a distance (Day City look).
+    const wholeFloors = Math.max(1, Math.floor(floors));
+    const litChance = night ? 0.55 : 0;
+    const winBase = mix(shade(wall, 0.52), WINDOW, 0.55);
+    const drawFaceWindows = (along: 'x' | 'y') => {
+      const spanLen = along === 'x' ? w : d;
+      const cols = Math.max(1, Math.round(spanLen * 2));
+      const pitch = spanLen / cols;
+      const ww = 0.27 * pitch;
+      for (let f = 0; f < wholeFloors; f++) {
+        const zc = (f + 0.58) * FLOOR;
+        if (zc + 0.2 > z1) break;
+        for (let cI = 0; cI < cols; cI++) {
+          const center = (cI + 0.5) * pitch;
+          if (withDoor && f === 0 && along === 'x' && cI === Math.floor(cols / 2)) continue;
+          const lit = litChance > 0 && rng.chance(litChance);
+          const fill = lit ? WINDOW_LIT : C(winBase, along === 'x' ? 1 : 0.82);
+          const wh = 0.2;
+          if (along === 'x') {
+            face(
+              [
+                [x + center - ww, y + d, zc + wh],
+                [x + center + ww, y + d, zc + wh],
+                [x + center + ww, y + d, zc - wh],
+                [x + center - ww, y + d, zc - wh],
+              ],
+              fill
+            );
+          } else {
+            face(
+              [
+                [x + w, y + center - ww, zc + wh],
+                [x + w, y + center + ww, zc + wh],
+                [x + w, y + center + ww, zc - wh],
+                [x + w, y + center - ww, zc - wh],
+              ],
+              fill
+            );
+          }
+        }
+      }
+    };
+    drawFaceWindows('x');
+    drawFaceWindows('y');
+    if (withDoor) {
+      const cols = Math.max(1, Math.round(w * 2));
+      const pitch = w / cols;
+      const center = (Math.floor(cols / 2) + 0.5) * pitch;
+      face(
+        [
+          [x + center - 0.3 * pitch, y + d, 0.52],
+          [x + center + 0.3 * pitch, y + d, 0.52],
+          [x + center + 0.3 * pitch, y + d, 0],
+          [x + center - 0.3 * pitch, y + d, 0],
+        ],
+        C('#5a4a3c', 0.9)
+      );
+    }
+  }
+
+  function gableFrontPoints(
+    from: number,
+    to: number,
+    z1: number,
+    z2: number,
+    stepped: boolean
+  ): Array<[number, number]> {
+    // 2D profile (t, z) from `from` to `to` with apex in the middle.
+    const mid = (from + to) / 2;
+    if (!stepped) {
+      return [
+        [from, z1],
+        [mid, z2],
+        [to, z1],
+      ];
+    }
+    const n = 3;
+    const dt = (mid - from) / n;
+    const dz = (z2 - z1) / n;
+    const left: Array<[number, number]> = [];
+    for (let i = 0; i < n; i++) {
+      left.push([from + i * dt, z1 + i * dz]);
+      left.push([from + i * dt, z1 + (i + 1) * dz]);
+    }
+    left.push([mid, z2]);
+    const right: Array<[number, number]> = left
+      .slice(0, -1)
+      .map(([t, z]) => [2 * mid - t, z] as [number, number])
+      .reverse();
+    return [...left, ...right];
+  }
+
+  function drawBuilding(b: BuildingItem) {
+    const z1 = b.floors * FLOOR;
+    wallsAndWindows(b.x, b.y, b.w, b.d, z1, b.wall, b.floors, b.w >= 1 && b.d >= 1);
+    const rh = 0.55 + 0.3 * Math.min(b.w, b.d);
+    const z2 = z1 + rh;
+
+    if (b.roofType === 'flat') {
+      face(
+        [
+          [b.x, b.y, z1],
+          [b.x + b.w, b.y, z1],
+          [b.x + b.w, b.y + b.d, z1],
+          [b.x, b.y + b.d, z1],
+        ],
+        C(b.wall, 0.98, true)
+      );
+      face(
+        [
+          [b.x + 0.14, b.y + 0.14, z1],
+          [b.x + b.w - 0.14, b.y + 0.14, z1],
+          [b.x + b.w - 0.14, b.y + b.d - 0.14, z1],
+          [b.x + 0.14, b.y + b.d - 0.14, z1],
+        ],
+        C(b.roof, 0.9, true)
+      );
+    } else if (b.roofType === 'mansard') {
+      const i = 0.2;
+      face(
+        [
+          [b.x, b.y + b.d, z1],
+          [b.x + b.w, b.y + b.d, z1],
+          [b.x + b.w - i, b.y + b.d - i, z2],
+          [b.x + i, b.y + b.d - i, z2],
+        ],
+        C(b.roof, 0.85, true)
+      );
+      face(
+        [
+          [b.x + b.w, b.y, z1],
+          [b.x + b.w, b.y + b.d, z1],
+          [b.x + b.w - i, b.y + b.d - i, z2],
+          [b.x + b.w - i, b.y + i, z2],
+        ],
+        C(b.roof, 0.62, true)
+      );
+      face(
+        [
+          [b.x + i, b.y + i, z2],
+          [b.x + b.w - i, b.y + i, z2],
+          [b.x + b.w - i, b.y + b.d - i, z2],
+          [b.x + i, b.y + b.d - i, z2],
+        ],
+        C(b.roof, 1.02, true)
+      );
+    } else if (b.ridgeAxis === 'x') {
+      // Ridge runs along x; visible slope faces front-left, gable faces right.
+      face(
+        [
+          [b.x, b.y + b.d, z1],
+          [b.x + b.w, b.y + b.d, z1],
+          [b.x + b.w, b.y + b.d / 2, z2],
+          [b.x, b.y + b.d / 2, z2],
+        ],
+        C(b.roof, 0.92, true)
+      );
+      const profile = gableFrontPoints(b.y, b.y + b.d, z1, z2, !!b.fancyGable);
+      face(
+        profile.map(([t, z]) => [b.x + b.w, t, z] as [number, number, number]),
+        C(b.wall, 0.73)
+      );
+      const r1 = iso(b.x, b.y + b.d / 2, z2);
+      const r2 = iso(b.x + b.w, b.y + b.d / 2, z2);
+      put(`<line x1="${round1(r1.x)}" y1="${round1(r1.y)}" x2="${round1(r2.x)}" y2="${round1(r2.y)}" stroke="${C(b.roof, 1.18, true)}" stroke-width="1.6"/>`);
+    } else {
+      // Ridge along y; visible slope faces front-right, gable faces front-left.
+      face(
+        [
+          [b.x + b.w, b.y, z1],
+          [b.x + b.w, b.y + b.d, z1],
+          [b.x + b.w / 2, b.y + b.d, z2],
+          [b.x + b.w / 2, b.y, z2],
+        ],
+        C(b.roof, 0.75, true)
+      );
+      const profile = gableFrontPoints(b.x, b.x + b.w, z1, z2, !!b.fancyGable);
+      face(
+        profile.map(([t, z]) => [t, b.y + b.d, z] as [number, number, number]),
+        C(b.wall, 0.9)
+      );
+      const r1 = iso(b.x + b.w / 2, b.y, z2);
+      const r2 = iso(b.x + b.w / 2, b.y + b.d, z2);
+      put(`<line x1="${round1(r1.x)}" y1="${round1(r1.y)}" x2="${round1(r2.x)}" y2="${round1(r2.y)}" stroke="${C(b.roof, 1.18, true)}" stroke-width="1.6"/>`);
+    }
+
+    // Awning over the front (left) face's ground floor.
+    if (b.awning) {
+      const stripes = 5;
+      const aw = b.w * 0.72;
+      const ax0 = b.x + (b.w - aw) / 2;
+      const zTopA = 0.72;
+      const zBotA = 0.5;
+      for (let sI = 0; sI < stripes; sI++) {
+        const sx0 = ax0 + (aw * sI) / stripes;
+        const sx1 = ax0 + (aw * (sI + 1)) / stripes;
+        face(
+          [
+            [sx0, b.y + b.d, zTopA],
+            [sx1, b.y + b.d, zTopA],
+            [sx1, b.y + b.d + 0.22, zBotA],
+            [sx0, b.y + b.d + 0.22, zBotA],
+          ],
+          C(sI % 2 === 0 ? b.awning : '#f2efe6', 0.95)
+        );
+      }
+    }
+
+    // Landmark banner for grand buildings.
+    if (b.landmark && (b.w >= 2 || b.d >= 2)) {
+      const bannerColors: Record<string, string> = {
+        museum: '#b5443c',
+        gallery: '#3f7d8c',
+        station: '#4a6a8a',
+        music: '#7c5cb0',
+      };
+      const bc = bannerColors[b.landmark] ?? '#b5443c';
+      const cx0 = b.x + b.w * 0.32;
+      face(
+        [
+          [cx0 - 0.09, b.y + b.d + 0.01, z1 - 0.25],
+          [cx0 + 0.09, b.y + b.d + 0.01, z1 - 0.25],
+          [cx0 + 0.09, b.y + b.d + 0.01, 0.85],
+          [cx0 - 0.09, b.y + b.d + 0.01, 0.85],
+        ],
+        C(bc, 0.95)
+      );
+    }
+  }
+
+  function drawTower(t: TowerItem) {
+    const { x, y, w, d, h } = t;
+    wallsAndWindows(x, y, w, d, h, t.wall, Math.min(3, Math.floor(h / FLOOR)), false);
+    // Ledge.
+    face(
+      [
+        [x - 0.07, y + d + 0.07, h + 0.13],
+        [x + w + 0.07, y + d + 0.07, h + 0.13],
+        [x + w + 0.07, y + d + 0.07, h],
+        [x - 0.07, y + d + 0.07, h],
+      ],
+      C(t.wall, 0.74)
+    );
+    face(
+      [
+        [x + w + 0.07, y - 0.07, h + 0.13],
+        [x + w + 0.07, y + d + 0.07, h + 0.13],
+        [x + w + 0.07, y + d + 0.07, h],
+        [x + w + 0.07, y - 0.07, h],
+      ],
+      C(t.wall, 0.58)
+    );
+    face(
+      [
+        [x - 0.07, y - 0.07, h + 0.13],
+        [x + w + 0.07, y - 0.07, h + 0.13],
+        [x + w + 0.07, y + d + 0.07, h + 0.13],
+        [x - 0.07, y + d + 0.07, h + 0.13],
+      ],
+      C(t.wall, 0.95, true)
+    );
+    // Clocks on both visible faces.
+    if (t.clock) {
+      const zc = h - 0.55;
+      drawClock(iso(x + w / 2, y + d + 0.02, zc), 5.4);
+      drawClock(iso(x + w + 0.02, y + d / 2, zc), 5.4);
+    }
+    // Spire.
+    const hb = h + 0.13;
+    if (t.spire === 'flat') {
+      face(
+        [
+          [x + 0.2, y + d - 0.2, hb + 0.5],
+          [x + w - 0.2, y + d - 0.2, hb + 0.5],
+          [x + w - 0.2, y + d - 0.2, hb],
+          [x + 0.2, y + d - 0.2, hb],
+        ],
+        C(t.roof, 0.84, true)
+      );
+      face(
+        [
+          [x + 0.2, y + 0.2, hb + 0.5],
+          [x + w - 0.2, y + 0.2, hb + 0.5],
+          [x + w - 0.2, y + d - 0.2, hb + 0.5],
+          [x + 0.2, y + d - 0.2, hb + 0.5],
+        ],
+        C(t.roof, 1.0, true)
+      );
+    } else {
+      const inset = t.spire === 'onion' ? 0.16 : 0;
+      const sh = t.spire === 'onion' ? 2.6 : 2.0;
+      const apex: [number, number, number] = [x + w / 2, y + d / 2, hb + sh];
+      face(
+        [
+          [x - 0.07 + inset, y + d + 0.07 - inset, hb],
+          [x + w + 0.07 - inset, y + d + 0.07 - inset, hb],
+          apex,
+        ],
+        C(t.roof, 0.88, true)
+      );
+      face(
+        [
+          [x + w + 0.07 - inset, y - 0.07 + inset, hb],
+          [x + w + 0.07 - inset, y + d + 0.07 - inset, hb],
+          apex,
+        ],
+        C(t.roof, 0.66, true)
+      );
+      const ap = iso(...apex);
+      put(`<circle cx="${round1(ap.x)}" cy="${round1(ap.y) - 2}" r="2.2" fill="${C('#d9c06a', 1.1)}"/>`);
+    }
+  }
+
+  function drawClock(p: { x: number; y: number }, r: number) {
+    put(`<circle cx="${round1(p.x)}" cy="${round1(p.y)}" r="${r}" fill="${night ? '#f4e9c8' : '#f7f4ea'}" stroke="${C('#8a8478', 0.95)}" stroke-width="0.9"/>`);
+    const ha = ((hour % 12) + minute / 60) * (Math.PI / 6) - Math.PI / 2;
+    const ma = minute * (Math.PI / 30) - Math.PI / 2;
+    put(`<line x1="${round1(p.x)}" y1="${round1(p.y)}" x2="${round1(p.x + Math.cos(ha) * r * 0.48)}" y2="${round1(p.y + Math.sin(ha) * r * 0.48)}" stroke="#3d4046" stroke-width="1.7" stroke-linecap="round"/>`);
+    put(`<line x1="${round1(p.x)}" y1="${round1(p.y)}" x2="${round1(p.x + Math.cos(ma) * r * 0.72)}" y2="${round1(p.y + Math.sin(ma) * r * 0.72)}" stroke="#3d4046" stroke-width="1.2" stroke-linecap="round"/>`);
+  }
+
+  function drawTree(t: TreeItem) {
+    const base = iso(t.x, t.y, 0);
+    const s = t.size;
+    put(`<ellipse cx="${round1(base.x)}" cy="${round1(base.y)}" rx="${round1(7 * s)}" ry="${round1(3 * s)}" fill="#000" opacity="0.12"/>`);
+    put(`<rect x="${round1(base.x - 1.6 * s)}" y="${round1(base.y - 9 * s)}" width="${round1(3.2 * s)}" height="${round1(9 * s)}" fill="${C('#7a5f46', 0.9)}"/>`);
+    if (t.variant === 'fir') {
+      const g = C('#5d7a54', 1, true);
+      const g2 = C('#4e6a47', 1, true);
+      put(`<polygon points="${round1(base.x - 9 * s)},${round1(base.y - 8 * s)} ${round1(base.x + 9 * s)},${round1(base.y - 8 * s)} ${round1(base.x)},${round1(base.y - 26 * s)}" fill="${g}"/>`);
+      put(`<polygon points="${round1(base.x - 7 * s)},${round1(base.y - 16 * s)} ${round1(base.x + 7 * s)},${round1(base.y - 16 * s)} ${round1(base.x)},${round1(base.y - 32 * s)}" fill="${g2}"/>`);
+    } else {
+      const col = t.variant === 'blossom' ? '#e9c3d2' : arch.park;
+      put(`<circle cx="${round1(base.x - 4 * s)}" cy="${round1(base.y - 13 * s)}" r="${round1(7.5 * s)}" fill="${C(col, 0.88, true)}"/>`);
+      put(`<circle cx="${round1(base.x + 4 * s)}" cy="${round1(base.y - 14 * s)}" r="${round1(7 * s)}" fill="${C(col, 0.96, true)}"/>`);
+      put(`<circle cx="${round1(base.x)}" cy="${round1(base.y - 18 * s)}" r="${round1(7.5 * s)}" fill="${C(col, 1.1, true)}"/>`);
+    }
+  }
+
+  function drawTram(t: TramItem) {
+    const L = 1.5;
+    const W2 = 0.42;
+    const H = 0.78;
+    const x0 = t.axis === 'x' ? t.x - L / 2 : t.x - W2 / 2;
+    const y0 = t.axis === 'x' ? t.y - W2 / 2 : t.y - L / 2;
+    const w = t.axis === 'x' ? L : W2;
+    const d = t.axis === 'x' ? W2 : L;
+    const sh = iso(t.x, t.y, 0);
+    put(`<ellipse cx="${round1(sh.x)}" cy="${round1(sh.y)}" rx="${round1((w + d) * 14)}" ry="${round1((w + d) * 5)}" fill="#000" opacity="0.14"/>`);
+    // Lower body (colored) + upper (cream) + roof.
+    boxFaces(x0, y0, w, d, 0.06, H * 0.55, t.color);
+    boxFaces(x0, y0, w, d, H * 0.55, H, '#efe9da');
+    face(
+      [
+        [x0 - 0.03, y0 - 0.03, H + 0.07],
+        [x0 + w + 0.03, y0 - 0.03, H + 0.07],
+        [x0 + w + 0.03, y0 + d + 0.03, H + 0.07],
+        [x0 - 0.03, y0 + d + 0.03, H + 0.07],
+      ],
+      C(t.color, 0.8, true)
+    );
+    // Window band on both visible faces.
+    const nWin = 4;
+    for (let i = 0; i < nWin; i++) {
+      const t0 = 0.12 + (i * 0.8) / nWin;
+      const t1 = t0 + 0.8 / nWin - 0.06;
+      const zA = H * 0.62;
+      const zB = H * 0.92;
+      if (t.axis === 'x') {
+        face(
+          [
+            [x0 + t0 * w, y0 + d, zB],
+            [x0 + t1 * w, y0 + d, zB],
+            [x0 + t1 * w, y0 + d, zA],
+            [x0 + t0 * w, y0 + d, zA],
+          ],
+          C('#46525c', 0.95)
+        );
+      } else {
+        face(
+          [
+            [x0 + w, y0 + t0 * d, zB],
+            [x0 + w, y0 + t1 * d, zB],
+            [x0 + w, y0 + t1 * d, zA],
+            [x0 + w, y0 + t0 * d, zA],
+          ],
+          C('#46525c', 0.78)
+        );
+      }
+    }
+    // Pantograph.
+    const pc = iso(t.x, t.y, H + 0.07);
+    put(`<path d="M ${round1(pc.x - 5)} ${round1(pc.y)} L ${round1(pc.x)} ${round1(pc.y - 7)} L ${round1(pc.x + 5)} ${round1(pc.y)}" stroke="${C('#55504a', 1)}" stroke-width="1.2" fill="none"/>`);
+  }
+
+  function boxFaces(x: number, y: number, w: number, d: number, z0: number, z1: number, color: string) {
+    face(
+      [
+        [x, y, z1],
+        [x + w, y, z1],
+        [x + w, y + d, z1],
+        [x, y + d, z1],
+      ],
+      C(color, 1, true)
+    );
+    face(
+      [
+        [x, y + d, z1],
+        [x + w, y + d, z1],
+        [x + w, y + d, z0],
+        [x, y + d, z0],
+      ],
+      C(color, 0.84)
+    );
+    face(
+      [
+        [x + w, y, z1],
+        [x + w, y + d, z1],
+        [x + w, y + d, z0],
+        [x + w, y, z0],
+      ],
+      C(color, 0.66)
+    );
+  }
+
+  function drawBoat(b: BoatItem) {
+    const L = 1.05;
+    const W2 = 0.4;
+    const x0 = b.axis === 'x' ? b.x - L / 2 : b.x - W2 / 2;
+    const y0 = b.axis === 'x' ? b.y - W2 / 2 : b.y - L / 2;
+    const w = b.axis === 'x' ? L : W2;
+    const d = b.axis === 'x' ? W2 : L;
+    const zb = -WD;
+    boxFaces(x0, y0, w, d, zb, zb + 0.16, b.color);
+    // Cabin.
+    const cx0 = x0 + w * 0.3;
+    const cy0 = y0 + d * 0.3;
+    boxFaces(cx0, cy0, w * 0.4, d * 0.4, zb + 0.16, zb + 0.38, '#8fa8b5');
+  }
+
+  function drawBridge(br: BridgeItem) {
+    const along = br.axis;
+    const ext = 0.22;
+    const x0 = along === 'x' ? br.x - ext : br.x + 0.12;
+    const y0 = along === 'x' ? br.y + 0.12 : br.y - ext;
+    const w = along === 'x' ? br.span + ext * 2 : 0.76;
+    const d = along === 'x' ? 0.76 : br.span + ext * 2;
+    boxFaces(x0, y0, w, d, -0.05, 0.14, '#b4aa9a');
+    // Railings.
+    boxFaces(x0, y0, along === 'x' ? w : 0.05, along === 'x' ? 0.05 : d, 0.14, 0.3, '#a09684');
+    if (along === 'x') boxFaces(x0, y0 + d - 0.05, w, 0.05, 0.14, 0.3, '#a09684');
+    else boxFaces(x0 + w - 0.05, y0, 0.05, d, 0.14, 0.3, '#a09684');
+  }
+
+  function drawPerson(p: PersonItem) {
+    const b = iso(p.x, p.y, 0);
+    put(`<ellipse cx="${round1(b.x)}" cy="${round1(b.y)}" rx="2.6" ry="1.3" fill="#000" opacity="0.15"/>`);
+    put(`<line x1="${round1(b.x)}" y1="${round1(b.y)}" x2="${round1(b.x)}" y2="${round1(b.y - 6.4)}" stroke="${C(p.color, 1)}" stroke-width="3.4" stroke-linecap="round"/>`);
+    put(`<circle cx="${round1(b.x)}" cy="${round1(b.y - 9)}" r="2.1" fill="${C('#e8c8a8', 1)}"/>`);
+  }
+}

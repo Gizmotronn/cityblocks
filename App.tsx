@@ -1,12 +1,12 @@
 import { StatusBar } from 'expo-status-bar';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import CitiesScreen from './src/app/screens/Cities';
 import JournalScreen from './src/app/screens/Journal';
 import MeScreen from './src/app/screens/Me';
 import TodayScreen from './src/app/screens/Today';
 import { StoreProvider, useStore } from './src/app/store';
-import { theme } from './src/app/theme';
+import { useTheme, type Theme } from './src/app/theme';
 
 type Tab = 'today' | 'cities' | 'journal' | 'me';
 
@@ -20,6 +20,8 @@ const TABS: Array<{ id: Tab; label: string; icon: string }> = [
 function Root() {
   const [tab, setTab] = useState<Tab>('today');
   const { hydrated } = useStore();
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
 
   if (!hydrated) {
     return (
@@ -51,34 +53,44 @@ function Root() {
   );
 }
 
+function AppShell() {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
+  return (
+    <SafeAreaView style={styles.safe}>
+      <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+      <Root />
+    </SafeAreaView>
+  );
+}
+
 export default function App() {
   return (
     <StoreProvider>
-      <SafeAreaView style={styles.safe}>
-        <StatusBar style="dark" />
-        <Root />
-      </SafeAreaView>
+      <AppShell />
     </StoreProvider>
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: theme.bg },
-  app: {
-    flex: 1,
-    backgroundColor: theme.bg,
-    maxWidth: 560,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  tabbar: {
-    flexDirection: 'row',
-    borderTopWidth: 1,
-    borderTopColor: theme.faint,
-    backgroundColor: theme.bg,
-    paddingBottom: Platform.OS === 'ios' ? 18 : 8,
-    paddingTop: 8,
-  },
-  tab: { flex: 1, alignItems: 'center' },
-  tabLabel: { fontSize: 11, color: theme.sub, marginTop: 2, fontWeight: '600' },
-});
+function makeStyles(theme: Theme) {
+  return StyleSheet.create({
+    safe: { flex: 1, backgroundColor: theme.bg },
+    app: {
+      flex: 1,
+      backgroundColor: theme.bg,
+      maxWidth: 560,
+      width: '100%',
+      alignSelf: 'center',
+    },
+    tabbar: {
+      flexDirection: 'row',
+      borderTopWidth: 1,
+      borderTopColor: theme.faint,
+      backgroundColor: theme.bg,
+      paddingBottom: Platform.OS === 'ios' ? 18 : 8,
+      paddingTop: 8,
+    },
+    tab: { flex: 1, alignItems: 'center' },
+    tabLabel: { fontSize: 11, color: theme.sub, marginTop: 2, fontWeight: '600' },
+  });
+}

@@ -1,0 +1,7 @@
+.expo
+.git
+node_modules
+out
+npm-debug.log*
+Dockerfile
+docker-compose.yml

@@ -5,10 +5,12 @@ import type {
   BoatItem,
   BridgeItem,
   BuildingItem,
+  CityLandmarkItem,
   PersonItem,
   RenderOptions,
   Scene,
   SceneItem,
+  SurfaceModuleId,
   TowerItem,
   TramItem,
   TreeItem,
@@ -23,6 +25,14 @@ const EARTH = '#9c8a76';
 const QUAY = '#98a0a6';
 const WINDOW = '#3d4650';
 const WINDOW_LIT = '#f6d488';
+
+function escapeText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 interface Mood {
   grayT: number; // wash toward gray (overcast/rain/fog)
@@ -56,6 +66,7 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
   const night = mood.nightT > 0.4;
   const rng = new Rng(combineSeeds(scene.seed, 'render'));
   const arch = ARCHETYPES[scene.archetype];
+  const surfaceModules = new Set(scene.surfaceModules ?? []);
 
   const out: string[] = [];
   const put = (s: string) => out.push(s);
@@ -70,6 +81,7 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
   };
   const face = (corners: Array<[number, number, number]>, fill: string) =>
     put(poly(corners, fill));
+  const hasSurface = (id: SurfaceModuleId): boolean => surfaceModules.has(id);
 
   // --- viewBox ----------------------------------------------------------
   const contentW = N * TILE_W + 90;
@@ -81,6 +93,9 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
   put(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width}" viewBox="${round1(vbX)} ${round1(vbY)} ${side} ${side}">`
   );
+  if (scene.visualProfileId) {
+    put(`<!-- city-visual-profile:${escapeText(scene.visualProfileId)} surfaces:${escapeText((scene.surfaceModules ?? []).join(','))} -->`);
+  }
   put(
     `<defs><filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>` +
       `<filter id="soft2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter></defs>`
@@ -255,6 +270,7 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
         // Faint lane line along the street's long axis (drawn sparsely).
         if (rng.chance(0.0)) put('');
       }
+      drawSurfaceModuleDetail(kind, x, y, z);
     }
   }
   // Quay walls where land meets recessed water (visible walls face +x / +y).
@@ -290,6 +306,7 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
   const depthOf = (it: SceneItem): number => {
     switch (it.kind) {
       case 'building':
+      case 'cityLandmark':
       case 'tower':
         return it.x + it.y + (it.w + it.d) / 2;
       case 'bridge':
@@ -305,6 +322,9 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
     switch (it.kind) {
       case 'building':
         drawBuilding(it);
+        break;
+      case 'cityLandmark':
+        drawCityLandmark(it);
         break;
       case 'tower':
         drawTower(it);
@@ -409,6 +429,68 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
   // ==========================================================================
   // Item painters (closures over the color pipeline)
   // ==========================================================================
+
+  function drawSurfaceModuleDetail(kind: string, x: number, y: number, z: number) {
+    if (hasSurface('dutchCanalBrickQuay')) {
+      const nearWater =
+        (x > 0 && scene.cells[y][x - 1] === 'water') ||
+        (x + 1 < N && scene.cells[y][x + 1] === 'water') ||
+        (y > 0 && scene.cells[y - 1][x] === 'water') ||
+        (y + 1 < N && scene.cells[y + 1][x] === 'water');
+      if ((kind === 'street' || kind === 'cobble') && nearWater) {
+        const a = iso(x + 0.12, y + 0.24, z + 0.015);
+        const b = iso(x + 0.88, y + 0.24, z + 0.015);
+        const c = iso(x + 0.18, y + 0.72, z + 0.015);
+        const d = iso(x + 0.82, y + 0.72, z + 0.015);
+        put(`<path data-surface="dutchCanalBrickQuay" d="M ${round1(a.x)} ${round1(a.y)} L ${round1(b.x)} ${round1(b.y)} M ${round1(c.x)} ${round1(c.y)} L ${round1(d.x)} ${round1(d.y)}" stroke="${C('#8f6f5a', 0.95)}" stroke-width="1" opacity="0.42"/>`);
+      }
+    }
+
+    if (hasSurface('portugueseCalcada') && (kind === 'street' || kind === 'plaza' || kind === 'cobble')) {
+      const count = kind === 'plaza' ? 4 : 2;
+      for (let i = 0; i < count; i++) {
+        const p = iso(x + rng.range(0.18, 0.82), y + rng.range(0.18, 0.82), z + 0.01);
+        const dark = rng.chance(0.42);
+        put(`<ellipse data-surface="portugueseCalcada" cx="${round1(p.x)}" cy="${round1(p.y)}" rx="${dark ? 2.2 : 1.8}" ry="${dark ? 1 : 0.8}" fill="${dark ? C('#262626', 1) : C('#f6f1e8', 1)}" opacity="${dark ? 0.42 : 0.68}"/>`);
+      }
+      if (kind === 'plaza') {
+        const p1 = iso(x + 0.22, y + 0.52, z + 0.012);
+        put(`<path data-surface="portugueseCalcada" d="M ${round1(p1.x - 7)} ${round1(p1.y)} q 6 -3 12 0 q 6 3 12 0" stroke="${C('#262626', 1)}" stroke-width="0.9" fill="none" opacity="0.36"/>`);
+      }
+    }
+
+    if (hasSurface('melbourneBluestoneLaneway') && (kind === 'street' || kind === 'cobble')) {
+      if (kind === 'street' || rng.chance(0.35)) {
+        const p1 = iso(x + 0.1, y + 0.78, z + 0.012);
+        const p2 = iso(x + 0.9, y + 0.78, z + 0.012);
+        put(`<path data-surface="melbourneBluestoneLaneway" d="M ${round1(p1.x)} ${round1(p1.y)} L ${round1(p2.x)} ${round1(p2.y)}" stroke="${C('#4f5960', 0.9)}" stroke-width="2" opacity="0.38"/>`);
+        const p = iso(x + rng.range(0.22, 0.78), y + rng.range(0.22, 0.78), z + 0.012);
+        put(`<rect data-surface="melbourneBluestoneLaneway" x="${round1(p.x - 2)}" y="${round1(p.y - 1)}" width="4" height="2" rx="0.4" fill="${C('#59646b', rng.range(0.82, 1.05))}" opacity="0.42"/>`);
+      }
+    }
+
+    if (hasSurface('tokyoTransitPaving') && kind === 'street') {
+      const p1 = iso(x + 0.18, y + 0.5, z + 0.014);
+      const p2 = iso(x + 0.82, y + 0.5, z + 0.014);
+      put(`<path data-surface="tokyoTransitPaving" d="M ${round1(p1.x)} ${round1(p1.y)} L ${round1(p2.x)} ${round1(p2.y)}" stroke="${C('#d9b63f', 1.05)}" stroke-width="2.2" opacity="0.72"/>`);
+      if (rng.chance(0.38)) {
+        for (let i = 0; i < 3; i++) {
+          const a = iso(x + 0.28 + i * 0.16, y + 0.18, z + 0.016);
+          const b = iso(x + 0.28 + i * 0.16, y + 0.82, z + 0.016);
+          put(`<path data-surface="tokyoTransitPaving" d="M ${round1(a.x)} ${round1(a.y)} L ${round1(b.x)} ${round1(b.y)}" stroke="${C('#f4f1e8', 1)}" stroke-width="1.4" opacity="0.58"/>`);
+        }
+      }
+    }
+
+    if (hasSurface('parisLimestoneBoulevard') && (kind === 'street' || kind === 'plaza')) {
+      const p = iso(x + 0.5, y + 0.5, z + 0.012);
+      put(`<ellipse data-surface="parisLimestoneBoulevard" cx="${round1(p.x)}" cy="${round1(p.y)}" rx="3.1" ry="1.3" fill="${C('#eadfc9', 1)}" opacity="0.52"/>`);
+      if (kind === 'street' && rng.chance(0.3)) {
+        const trunk = iso(x + rng.range(0.22, 0.78), y + rng.range(0.22, 0.78), z);
+        put(`<circle data-surface="parisLimestoneBoulevard" cx="${round1(trunk.x)}" cy="${round1(trunk.y - 11)}" r="5.4" fill="${C('#8ea36f', 1, true)}" opacity="0.76"/>`);
+      }
+    }
+  }
 
   function wallsAndWindows(
     x: number,
@@ -749,6 +831,224 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
       );
       const ap = iso(...apex);
       put(`<circle cx="${round1(ap.x)}" cy="${round1(ap.y) - 2}" r="2.2" fill="${C('#d9c06a', 1.1)}"/>`);
+    }
+  }
+
+  function drawCityLandmark(l: CityLandmarkItem) {
+    const visits = Math.max(0, l.visits);
+    const detail = Math.min(4, 1 + visits);
+    const labelP = iso(l.x + l.w / 2, l.y + l.d, 0.02);
+    put(`<ellipse cx="${round1(labelP.x)}" cy="${round1(labelP.y)}" rx="${round1((l.w + l.d) * 13)}" ry="${round1((l.w + l.d) * 4.8)}" fill="#000" opacity="0.13"/>`);
+    if (visits > 0) {
+      put(`<ellipse cx="${round1(labelP.x)}" cy="${round1(labelP.y - 2)}" rx="${round1((l.w + l.d) * 9)}" ry="${round1((l.w + l.d) * 3.2)}" fill="${C(l.accent, 1.08)}" opacity="${round1(Math.min(0.34, 0.12 + visits * 0.04))}"/>`);
+    }
+
+    if (l.variant === 'glassTower') {
+      boxFaces(l.x + l.w * 0.18, l.y + l.d * 0.18, l.w * 0.64, l.d * 0.64, 0, l.h, l.wall);
+      const top = iso(l.x + l.w / 2, l.y + l.d / 2, l.h + 0.8);
+      const base = iso(l.x + l.w / 2, l.y + l.d / 2, l.h);
+      put(`<line x1="${round1(base.x)}" y1="${round1(base.y)}" x2="${round1(top.x)}" y2="${round1(top.y)}" stroke="${C(l.accent, 1)}" stroke-width="2"/>`);
+      for (let i = 1; i <= detail + 2; i++) {
+        const z = (l.h * i) / (detail + 3);
+        const a = iso(l.x + l.w * 0.2, l.y + l.d, z);
+        const b = iso(l.x + l.w * 0.8, l.y + l.d, z + 0.15);
+        put(`<line x1="${round1(a.x)}" y1="${round1(a.y)}" x2="${round1(b.x)}" y2="${round1(b.y)}" stroke="${C('#f5f7f5', 1)}" stroke-width="1" opacity="0.45"/>`);
+      }
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'tower') {
+      const t: TowerItem = {
+        kind: 'tower',
+        x: l.x + l.w * 0.22,
+        y: l.y + l.d * 0.18,
+        w: l.w * 0.56,
+        d: l.d * 0.56,
+        h: l.h,
+        spire: l.h > 7.6 ? 'flat' : 'pyramid',
+        clock: true,
+        wall: l.wall,
+        roof: l.roof,
+      };
+      drawTower(t);
+      for (let i = 0; i < detail; i++) {
+        const p = iso(l.x + l.w * (0.2 + i * 0.18), l.y + l.d + 0.05, 0.75);
+        put(`<circle cx="${round1(p.x)}" cy="${round1(p.y)}" r="2" fill="${C(l.accent, 1)}"/>`);
+      }
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'bridge') {
+      boxFaces(l.x, l.y + l.d * 0.38, l.w, l.d * 0.24, 0.04, 0.26, l.wall);
+      drawSmallTower(l.x + 0.16, l.y + l.d * 0.18, l.d * 0.56, l.h, true);
+      drawSmallTower(l.x + l.w - l.d * 0.72, l.y + l.d * 0.18, l.d * 0.56, l.h, true);
+      const a = iso(l.x + l.d * 0.55, l.y + l.d * 0.38, l.h * 0.72);
+      const b = iso(l.x + l.w - l.d * 0.55, l.y + l.d * 0.38, l.h * 0.72);
+      put(`<path d="M ${round1(a.x)} ${round1(a.y)} Q ${round1((a.x + b.x) / 2)} ${round1(Math.min(a.y, b.y) - 34)} ${round1(b.x)} ${round1(b.y)}" stroke="${C(l.accent, 1)}" stroke-width="2.2" fill="none"/>`);
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'opera') {
+      boxFaces(l.x, l.y + l.d * 0.18, l.w, l.d * 0.64, 0, 0.42, l.wall);
+      for (let i = 0; i < Math.min(3, detail + 1); i++) {
+        const x0 = l.x + l.w * (0.15 + i * 0.22);
+        face(
+          [
+            [x0, l.y + l.d * 0.75, 0.42],
+            [x0 + l.w * 0.24, l.y + l.d * 0.66, 0.42],
+            [x0 + l.w * 0.16, l.y + l.d * 0.32, l.h * (0.72 + i * 0.08)],
+          ],
+          C(i % 2 === 0 ? l.roof : l.wall, 1.05, true)
+        );
+      }
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'observatory') {
+      boxFaces(l.x + l.w * 0.18, l.y + l.d * 0.18, l.w * 0.64, l.d * 0.64, 0, l.h * 0.55, l.wall);
+      const c = iso(l.x + l.w / 2, l.y + l.d / 2, l.h * 0.78);
+      put(`<ellipse cx="${round1(c.x)}" cy="${round1(c.y)}" rx="${round1(l.w * 17)}" ry="${round1(l.d * 9)}" fill="${C(l.roof, 1, true)}"/>`);
+      put(`<path d="M ${round1(c.x - l.w * 17)} ${round1(c.y)} Q ${round1(c.x)} ${round1(c.y - l.h * 8)} ${round1(c.x + l.w * 17)} ${round1(c.y)}" fill="${C(l.roof, 1.12, true)}"/>`);
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'monument') {
+      boxFaces(l.x + l.w * 0.18, l.y + l.d * 0.28, l.w * 0.64, l.d * 0.48, 0, 0.45, l.wall);
+      boxFaces(l.x + l.w * 0.38, l.y + l.d * 0.4, l.w * 0.24, l.d * 0.24, 0.45, l.h, l.wall);
+      const p = iso(l.x + l.w / 2, l.y + l.d / 2, l.h + 0.25);
+      put(`<circle cx="${round1(p.x)}" cy="${round1(p.y)}" r="4" fill="${C(l.accent, 1)}"/>`);
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'castle') {
+      boxFaces(l.x, l.y + 0.25, l.w, l.d - 0.25, 0, l.h * 0.58, l.wall);
+      drawSmallTower(l.x + 0.05, l.y + 0.1, 0.62, l.h * 0.95, true);
+      drawSmallTower(l.x + l.w - 0.7, l.y + 0.1, 0.62, l.h * 0.9, true);
+      crenellate(l.x + 0.18, l.y + l.d, l.w - 0.36, l.h * 0.58);
+      drawLandmarkSignature();
+      return;
+    }
+
+    const bodyH = l.variant === 'cathedral' ? l.h * 0.52 : l.h * 0.68;
+    boxFaces(l.x, l.y, l.w, l.d, 0, bodyH, l.wall);
+
+    if (l.variant === 'cathedral') {
+      drawSmallTower(l.x + 0.1, l.y + 0.08, 0.62, l.h, true);
+      drawSmallTower(l.x + l.w - 0.72, l.y + 0.08, 0.62, l.h * 0.92, true);
+      const mid = l.x + l.w / 2;
+      face(
+        [
+          [l.x + 0.35, l.y + l.d, bodyH],
+          [l.x + l.w - 0.35, l.y + l.d, bodyH],
+          [mid, l.y + l.d, l.h * 0.74],
+        ],
+        C(l.roof, 0.9, true)
+      );
+    } else {
+      const roofH = l.variant === 'station' ? 0.9 : 0.55;
+      face(
+        [
+          [l.x, l.y + l.d, bodyH],
+          [l.x + l.w, l.y + l.d, bodyH],
+          [l.x + l.w - 0.2, l.y + l.d - 0.28, bodyH + roofH],
+          [l.x + 0.2, l.y + l.d - 0.28, bodyH + roofH],
+        ],
+        C(l.roof, 0.86, true)
+      );
+      face(
+        [
+          [l.x + l.w, l.y, bodyH],
+          [l.x + l.w, l.y + l.d, bodyH],
+          [l.x + l.w - 0.2, l.y + l.d - 0.28, bodyH + roofH],
+          [l.x + l.w - 0.2, l.y + 0.28, bodyH + roofH],
+        ],
+        C(l.roof, 0.64, true)
+      );
+      if (l.variant === 'civic' || l.variant === 'museum' || l.variant === 'station') {
+        const cols = Math.max(3, Math.round(l.w * 2));
+        for (let i = 0; i < cols; i++) {
+          const x0 = l.x + ((i + 0.5) * l.w) / cols;
+          face(
+            [
+              [x0 - 0.035, l.y + l.d + 0.01, bodyH * 0.72],
+              [x0 + 0.035, l.y + l.d + 0.01, bodyH * 0.72],
+              [x0 + 0.035, l.y + l.d + 0.01, 0.15],
+              [x0 - 0.035, l.y + l.d + 0.01, 0.15],
+            ],
+            C(l.accent, 0.95)
+          );
+        }
+      }
+    }
+
+    for (let i = 0; i < detail; i++) {
+      const p = iso(l.x + l.w * (0.18 + i * 0.16), l.y + l.d + 0.03, bodyH * 0.82);
+      put(`<rect x="${round1(p.x - 2.2)}" y="${round1(p.y - 3.2)}" width="4.4" height="6.4" rx="1" fill="${C(l.accent, 1)}" opacity="0.9"/>`);
+    }
+    if (detail >= 3) {
+      for (let i = 0; i < Math.min(3, l.w + 1); i++) {
+        const p = iso(l.x + l.w * (0.24 + i * 0.22), l.y + l.d * 0.36, bodyH + 0.05);
+        put(`<ellipse cx="${round1(p.x)}" cy="${round1(p.y)}" rx="4.8" ry="2.2" fill="${C('#f6f0d6', 1)}" opacity="0.58"/>`);
+      }
+    }
+    drawLandmarkSignature();
+
+    function drawLandmarkSignature() {
+      const p = iso(l.x + l.w / 2, l.y + l.d + 0.05, 0.08);
+      const shortName = l.name.length > 16 ? `${l.name.slice(0, 14)}...` : l.name;
+      put(`<rect x="${round1(p.x - 28)}" y="${round1(p.y - 8)}" width="56" height="12" rx="3" fill="${C('#f7f1e3', 1)}" opacity="0.92"/>`);
+      put(`<rect x="${round1(p.x - 28)}" y="${round1(p.y - 8)}" width="${round1(12 + Math.min(36, visits * 7))}" height="12" rx="3" fill="${C(l.accent, 1)}" opacity="0.38"/>`);
+      put(`<text x="${round1(p.x)}" y="${round1(p.y + 1)}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="6.5" font-weight="700" fill="${C('#3d4046', 1)}">${escapeText(shortName)}</text>`);
+      for (let i = 0; i < Math.min(3, visits); i++) {
+        const s = iso(l.x + l.w * (0.25 + i * 0.22), l.y + l.d * 0.82, l.h * 0.22 + i * 0.22);
+        put(`<circle cx="${round1(s.x)}" cy="${round1(s.y)}" r="2.2" fill="${C(l.accent, 1.18)}" opacity="0.88"/>`);
+      }
+    }
+
+    function drawSmallTower(x: number, y: number, s: number, h: number, spire: boolean) {
+      boxFaces(x, y, s, s, 0, h * 0.78, l.wall);
+      crenellate(x, y + s, s, h * 0.78);
+      if (spire) {
+        const apex: [number, number, number] = [x + s / 2, y + s / 2, h];
+        face(
+          [
+            [x - 0.04, y + s + 0.04, h * 0.78],
+            [x + s + 0.04, y + s + 0.04, h * 0.78],
+            apex,
+          ],
+          C(l.roof, 0.9, true)
+        );
+        face(
+          [
+            [x + s + 0.04, y - 0.04, h * 0.78],
+            [x + s + 0.04, y + s + 0.04, h * 0.78],
+            apex,
+          ],
+          C(l.roof, 0.68, true)
+        );
+      }
+    }
+
+    function crenellate(x: number, y: number, w: number, z: number) {
+      const n = Math.max(2, Math.round(w * 3));
+      for (let i = 0; i < n; i++) {
+        const x0 = x + (i * w) / n;
+        face(
+          [
+            [x0, y + 0.03, z + 0.18],
+            [x0 + w / n * 0.55, y + 0.03, z + 0.18],
+            [x0 + w / n * 0.55, y + 0.03, z],
+            [x0, y + 0.03, z],
+          ],
+          C(l.wall, 0.78)
+        );
+      }
     }
   }
 

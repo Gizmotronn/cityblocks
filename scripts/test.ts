@@ -6,6 +6,10 @@ import { conditionFromWmo } from '../src/engine/weather';
 import { computeProgress, xpForCheckIn, type CheckIn } from '../src/engine/rewards';
 import { buildProfile, recommend } from '../src/engine/recommend';
 import { dateKey, hashString, Rng } from '../src/engine/random';
+import { GAZETTEER } from '../src/engine/gazetteer';
+import { landmarkVisitsForCheckIns, landmarksForCity } from '../src/engine/landmarks';
+import { placeVisitsForCheckIns } from '../src/engine/places';
+import { visualProfileForCity } from '../src/engine/cityProfiles';
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -49,6 +53,9 @@ test('scene geometry stays inside the grid', () => {
         if (it.kind === 'building' || it.kind === 'tower') {
           assert.ok(it.x >= 0 && it.y >= 0 && it.x + it.w <= s.size && it.y + it.d <= s.size,
             `${arch} ${day}: ${it.kind} out of bounds (${it.x},${it.y},${it.w},${it.d})`);
+        } else if (it.kind === 'cityLandmark') {
+          assert.ok(it.x >= 0 && it.y >= 0 && it.x + it.w <= s.size && it.y + it.d <= s.size,
+            `${arch} ${day}: ${it.name} out of bounds (${it.x},${it.y},${it.w},${it.d})`);
         } else if (it.kind === 'tree' || it.kind === 'person') {
           assert.ok(it.x >= 0 && it.y >= 0 && it.x <= s.size && it.y <= s.size,
             `${arch} ${day}: ${it.kind} out of bounds (${it.x},${it.y})`);
@@ -67,6 +74,113 @@ test('rotation preserves item count and cell multiset', () => {
       sc.cells.flat().reduce((m, c) => m.set(c, (m.get(c) ?? 0) + 1), new Map<string, number>());
     assert.deepEqual(count(r), count(s));
   }
+});
+
+test('minimum requested cities are built in and have real landmarks', () => {
+  const ids = [
+    'reykjavik',
+    'akureyri',
+    'oslo',
+    'trondheim',
+    'melbourne',
+    'santiago',
+    'amsterdam',
+    'the-hague',
+    'london',
+    'zurich',
+    'tallinn',
+    'helsinki',
+  ];
+  for (const id of ids) {
+    assert.ok(GAZETTEER.some((c) => c.id === id), `${id} missing from gazetteer`);
+    assert.ok(landmarksForCity(id).length >= 3, `${id} missing landmark coverage`);
+  }
+});
+
+test('city visual profiles attach modules to generated scenes', () => {
+  const profile = visualProfileForCity('lisbon');
+  assert.ok(profile);
+  assert.ok(profile.surfaces.includes('portugueseCalcada'));
+  const s = generateCity({ cityId: 'lisbon', dateKey: '2026-07-10', archetype: 'coastal' });
+  assert.equal(s.visualProfileId, 'lisbon');
+  assert.deepEqual(s.surfaceModules, ['portugueseCalcada']);
+  assert.equal(s.size, profile.defaultSize);
+});
+
+test('profile surface modules render into the svg', () => {
+  const cases = [
+    ['amsterdam', 'canal', 'dutchCanalBrickQuay'],
+    ['lisbon', 'coastal', 'portugueseCalcada'],
+    ['melbourne', 'grid', 'melbourneBluestoneLaneway'],
+    ['tokyo', 'grid', 'tokyoTransitPaving'],
+    ['paris', 'riverside', 'parisLimestoneBoulevard'],
+  ] as const;
+  for (const [cityId, archetype, moduleId] of cases) {
+    const s = generateCity({ cityId, dateKey: '2026-07-10', archetype });
+    const svg = renderCity(s, { hour: 12, minute: 0 });
+    assert.ok(svg.includes(`city-visual-profile:${cityId}`), cityId);
+    assert.ok(svg.includes(`data-surface="${moduleId}"`), `${cityId} missing ${moduleId}`);
+  }
+});
+
+test('landmark check-ins are matched and weighted into scenes', () => {
+  const checkIns: CheckIn[] = [
+    { id: '1', cityId: 'london', placeName: 'Big Ben', category: 'viewpoint', date: '2026-07-01' },
+    { id: '2', cityId: 'london', placeName: 'Elizabeth Tower', category: 'viewpoint', date: '2026-07-02' },
+  ];
+  assert.deepEqual(landmarkVisitsForCheckIns('london', checkIns), [{ id: 'big-ben', visits: 2 }]);
+  const s = generateCity({
+    cityId: 'london',
+    dateKey: '2026-07-10',
+    archetype: 'riverside',
+    cityLandmarkVisits: [{ id: 'big-ben', visits: 8 }],
+  });
+  assert.ok(s.items.some((it) => it.kind === 'cityLandmark' && it.id === 'big-ben' && it.visits === 8));
+});
+
+test('searched places aggregate into custom renderable landmarks', () => {
+  const checkIns: CheckIn[] = [
+    {
+      id: '1',
+      cityId: 'reykjavik',
+      placeName: 'Harpa',
+      category: 'music',
+      date: '2026-07-01',
+      place: {
+        id: 'osm:way:123',
+        name: 'Harpa',
+        displayName: 'Harpa, Reykjavik, Iceland',
+        osmClass: 'amenity',
+        osmType: 'arts_centre',
+        source: 'nominatim',
+      },
+    },
+    {
+      id: '2',
+      cityId: 'reykjavik',
+      placeName: 'Harpa',
+      category: 'music',
+      date: '2026-07-02',
+      place: {
+        id: 'osm:way:123',
+        name: 'Harpa',
+        displayName: 'Harpa, Reykjavik, Iceland',
+        osmClass: 'amenity',
+        osmType: 'arts_centre',
+        source: 'nominatim',
+      },
+    },
+  ];
+  const visits = placeVisitsForCheckIns(checkIns);
+  assert.equal(visits[0].id, 'osm:way:123');
+  assert.equal(visits[0].visits, 2);
+  const s = generateCity({
+    cityId: 'reykjavik',
+    dateKey: '2026-07-10',
+    archetype: 'coastal',
+    placeVisits: visits,
+  });
+  assert.ok(s.items.some((it) => it.kind === 'cityLandmark' && it.id === 'osm:way:123' && it.visits === 2));
 });
 
 test('render output is a plausible svg for all weathers', () => {

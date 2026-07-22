@@ -3,10 +3,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CATEGORY_META } from '../../engine/recommend';
 import { Card, SectionTitle } from '../components/ui';
 import { useStore } from '../store';
-import { theme } from '../theme';
+import { useTheme, type Theme } from '../theme';
 
 export default function JournalScreen() {
   const store = useStore();
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const cityName = (id: string) => store.cities.find((c) => c.id === id)?.name ?? id;
 
   const byDate = useMemo(() => {
@@ -58,11 +60,13 @@ export default function JournalScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { padding: 16, paddingBottom: 40 },
-  title: { fontSize: 30, fontWeight: '800', color: theme.ink, marginTop: 6 },
-  caption: { color: theme.sub, marginTop: 3 },
-  row: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
-  place: { fontWeight: '700', color: theme.ink, fontSize: 15 },
-  sub: { color: theme.sub, fontSize: 13, marginTop: 2 },
-});
+function makeStyles(theme: Theme) {
+  return StyleSheet.create({
+    scroll: { padding: 16, paddingBottom: 40 },
+    title: { fontSize: 30, fontWeight: '800', color: theme.ink, marginTop: 6 },
+    caption: { color: theme.sub, marginTop: 3 },
+    row: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+    place: { fontWeight: '700', color: theme.ink, fontSize: 15 },
+    sub: { color: theme.sub, fontSize: 13, marginTop: 2 },
+  });
+}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -13,7 +13,7 @@ import type { ArchetypeId } from '../../engine/types';
 import CityDiorama from '../components/CityDiorama';
 import { Button, Card, Chip, SectionTitle } from '../components/ui';
 import { useStore } from '../store';
-import { theme } from '../theme';
+import { useTheme, type Theme } from '../theme';
 
 const ARCHETYPE_IDS = Object.keys(ARCHETYPES) as ArchetypeId[];
 
@@ -22,6 +22,8 @@ export default function CitiesScreen() {
   const [name, setName] = useState('');
   const [archetype, setArchetype] = useState<ArchetypeId>('canal');
   const [twin, setTwin] = useState<string | undefined>(undefined);
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
 
   const create = () => {
     if (!name.trim()) return;
@@ -113,29 +115,31 @@ export default function CitiesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { padding: 16, paddingBottom: 40 },
-  title: { fontSize: 30, fontWeight: '800', color: theme.ink, marginTop: 6 },
-  caption: { color: theme.sub, marginTop: 3 },
-  cityRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  cityName: { fontWeight: '700', fontSize: 16, color: theme.ink },
-  citySub: { color: theme.sub, marginTop: 2, fontSize: 13 },
-  input: {
-    backgroundColor: theme.bg,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: theme.faint,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    color: theme.ink,
-  },
-  label: {
-    color: theme.sub,
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    marginTop: 14,
-    marginBottom: 8,
-  },
-});
+function makeStyles(theme: Theme) {
+  return StyleSheet.create({
+    scroll: { padding: 16, paddingBottom: 40 },
+    title: { fontSize: 30, fontWeight: '800', color: theme.ink, marginTop: 6 },
+    caption: { color: theme.sub, marginTop: 3 },
+    cityRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
+    cityName: { fontWeight: '700', fontSize: 16, color: theme.ink },
+    citySub: { color: theme.sub, marginTop: 2, fontSize: 13 },
+    input: {
+      backgroundColor: theme.bg,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: theme.faint,
+      paddingHorizontal: 14,
+      paddingVertical: 11,
+      color: theme.ink,
+    },
+    label: {
+      color: theme.sub,
+      fontSize: 12,
+      fontWeight: '700',
+      textTransform: 'uppercase',
+      letterSpacing: 0.8,
+      marginTop: 14,
+      marginBottom: 8,
+    },
+  });
+}

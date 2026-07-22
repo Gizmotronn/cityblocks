@@ -1,3 +1,5 @@
+import type { PlaceVisit } from './places';
+
 /** Shared types for the CityBlocks diorama engine. */
 
 /** What kind of ground occupies a grid cell. */
@@ -5,6 +7,46 @@ export type CellKind = 'cobble' | 'street' | 'water' | 'park' | 'plaza';
 
 /** Visual archetype of a city — biases layout + palette. */
 export type ArchetypeId = 'canal' | 'riverside' | 'coastal' | 'alpine' | 'grid';
+
+export type SurfaceModuleId =
+  | 'dutchCanalBrickQuay'
+  | 'portugueseCalcada'
+  | 'melbourneBluestoneLaneway'
+  | 'tokyoTransitPaving'
+  | 'parisLimestoneBoulevard';
+
+export type LandscapeModuleId =
+  | 'formalEuropeanGreen'
+  | 'hillCity'
+  | 'harborHeadland'
+  | 'centralParkBreak'
+  | 'volcanicCoast';
+
+export type ArchitectureModuleId =
+  | 'narrowDutchGables'
+  | 'haussmannBlock'
+  | 'melbourneVictorian'
+  | 'compactTokyoMixedUse'
+  | 'sydneyShellLandmark';
+
+export type CompositionModuleId =
+  | 'heroLandmarkBreathingRoom'
+  | 'waterfrontRow'
+  | 'hillCity'
+  | 'gridWithGreenInterruption'
+  | 'oldTownCore';
+
+export interface CityVisualProfile {
+  cityId: string;
+  label: string;
+  defaultSize?: number;
+  surfaces: SurfaceModuleId[];
+  landscapes: LandscapeModuleId[];
+  architecture: ArchitectureModuleId[];
+  composition: CompositionModuleId[];
+  notes: string[];
+  sources: string[];
+}
 
 /** Categories a user can check in to; they become landmarks on the plate. */
 export type PlaceCategory =
@@ -64,6 +106,37 @@ export interface TowerItem {
   clock: boolean;
   wall: string;
   roof: string;
+}
+
+export type CityLandmarkVariant =
+  | 'cathedral'
+  | 'civic'
+  | 'tower'
+  | 'glassTower'
+  | 'arena'
+  | 'opera'
+  | 'museum'
+  | 'station'
+  | 'castle'
+  | 'monument'
+  | 'observatory'
+  | 'bridge';
+
+export interface CityLandmarkItem {
+  kind: 'cityLandmark';
+  id: string;
+  name: string;
+  variant: CityLandmarkVariant;
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  h: number;
+  wall: string;
+  roof: string;
+  accent: string;
+  /** Repeated visits make the landmark more likely and slightly richer. */
+  visits: number;
 }
 
 export interface TreeItem {
@@ -128,6 +201,7 @@ export interface FlagItem {
 export type SceneItem =
   | BuildingItem
   | TowerItem
+  | CityLandmarkItem
   | TreeItem
   | TramItem
   | BoatItem
@@ -143,6 +217,11 @@ export interface Scene {
   cells: CellKind[][]; // cells[y][x]
   items: SceneItem[];
   archetype: ArchetypeId;
+  visualProfileId?: string;
+  surfaceModules?: SurfaceModuleId[];
+  landscapeModules?: LandscapeModuleId[];
+  architectureModules?: ArchitectureModuleId[];
+  compositionModules?: CompositionModuleId[];
   /** Seed the scene was built from (for weather particle determinism). */
   seed: number;
 }
@@ -172,6 +251,10 @@ export interface GenerateOptions {
   archetype: ArchetypeId;
   /** Landmarks earned via check-ins — always included on the plate. */
   landmarks?: PlaceCategory[];
+  /** Matched real-world landmarks with visit counts for weighted daily placement. */
+  cityLandmarkVisits?: Array<{ id: string; visits: number }>;
+  /** Arbitrary searched/manual places with visit counts for custom renderings. */
+  placeVisits?: PlaceVisit[];
   /** Reward unlocks that add decorations. */
   unlocks?: UnlockId[];
   /** Grid size (default 12). */

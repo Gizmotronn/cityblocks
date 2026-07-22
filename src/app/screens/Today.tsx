@@ -3,12 +3,13 @@ import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } fro
 import { recommend } from '../../engine/recommend';
 import { dateKey } from '../../engine/random';
 import type { PlaceCategory, WeatherCondition } from '../../engine/types';
+import type { CheckInPlace } from '../../engine/places';
 import CheckInModal from '../components/CheckInModal';
 import CityDiorama from '../components/CityDiorama';
 import { Button, Card, SectionTitle } from '../components/ui';
 import { useCityClock, useStore, useWeather } from '../store';
 import { saveWidgetSnapshot } from '../widget';
-import { theme } from '../theme';
+import { useTheme, type Theme } from '../theme';
 
 const CONDITION_LABEL: Record<WeatherCondition, string> = {
   clear: '☀️ Clear',
@@ -23,11 +24,13 @@ const CONDITION_LABEL: Record<WeatherCondition, string> = {
 
 export default function TodayScreen() {
   const store = useStore();
-  const { city, progress, cityCheckIns, cityLandmarks } = store;
+  const { city, progress, cityCheckIns, cityLandmarks, cityLandmarkVisits, cityPlaceVisits } = store;
   const weather = useWeather(city);
   const { hour, minute } = useCityClock(city.tz);
   const { width } = useWindowDimensions();
   const dioramaSize = Math.min(width - 24, 520);
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
 
   const [modal, setModal] = useState(false);
   const [suggestedCategory, setSuggestedCategory] = useState<PlaceCategory | undefined>();
@@ -38,8 +41,8 @@ export default function TodayScreen() {
     [store.state.checkIns, store.state.goals, city.id, city.name]
   );
 
-  const save = (place: string, category: PlaceCategory, note?: string) => {
-    const xp = store.checkIn(place, category, note);
+  const save = (place: string, category: PlaceCategory, note?: string, placeMeta?: CheckInPlace) => {
+    const xp = store.checkIn(place, category, note, placeMeta);
     setToast(`+${xp} XP · ${place} added to your ${city.name} plate`);
     setTimeout(() => setToast(null), 3500);
   };
@@ -83,6 +86,8 @@ export default function TodayScreen() {
             cityId={city.id}
             archetype={city.archetype}
             landmarks={cityLandmarks}
+            cityLandmarkVisits={cityLandmarkVisits}
+            placeVisits={cityPlaceVisits}
             unlocks={progress.unlocks}
             weather={weather}
             hour={hour}
@@ -132,13 +137,14 @@ export default function TodayScreen() {
 
       {toast && (
         <View style={styles.toast}>
-          <Text style={{ color: '#fff', fontWeight: '700' }}>{toast}</Text>
+          <Text style={{ color: theme.bg, fontWeight: '700' }}>{toast}</Text>
         </View>
       )}
 
       <CheckInModal
         visible={modal}
         cityName={city.name}
+        cityCountry={city.country}
         onClose={() => setModal(false)}
         onSave={save}
         initialCategory={suggestedCategory}
@@ -147,25 +153,27 @@ export default function TodayScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { padding: 16, paddingBottom: 40 },
-  city: { fontSize: 30, fontWeight: '800', color: theme.ink, marginTop: 6 },
-  meta: { color: theme.sub, marginTop: 3, fontSize: 15 },
-  hint: { color: theme.sub, fontSize: 12.5, textAlign: 'center', marginBottom: 14, marginTop: -4 },
-  recTitle: { fontWeight: '700', color: theme.ink, fontSize: 15, flexShrink: 1, paddingRight: 8 },
-  recXp: { color: theme.gold, fontWeight: '800' },
-  recReason: { color: theme.sub, marginTop: 5, lineHeight: 19 },
-  kind: { fontSize: 12, fontWeight: '700', color: theme.sub, textTransform: 'uppercase', letterSpacing: 0.6 },
-  doIt: { color: theme.ink, fontWeight: '800' },
-  footnote: { color: theme.sub, fontSize: 12.5, marginTop: 18, lineHeight: 18, textAlign: 'center' },
-  toast: {
-    position: 'absolute',
-    bottom: 24,
-    left: 20,
-    right: 20,
-    backgroundColor: theme.ink,
-    borderRadius: 14,
-    padding: 14,
-    alignItems: 'center',
-  },
-});
+function makeStyles(theme: Theme) {
+  return StyleSheet.create({
+    scroll: { padding: 16, paddingBottom: 40 },
+    city: { fontSize: 30, fontWeight: '800', color: theme.ink, marginTop: 6 },
+    meta: { color: theme.sub, marginTop: 3, fontSize: 15 },
+    hint: { color: theme.sub, fontSize: 12.5, textAlign: 'center', marginBottom: 14, marginTop: -4 },
+    recTitle: { fontWeight: '700', color: theme.ink, fontSize: 15, flexShrink: 1, paddingRight: 8 },
+    recXp: { color: theme.gold, fontWeight: '800' },
+    recReason: { color: theme.sub, marginTop: 5, lineHeight: 19 },
+    kind: { fontSize: 12, fontWeight: '700', color: theme.sub, textTransform: 'uppercase', letterSpacing: 0.6 },
+    doIt: { color: theme.ink, fontWeight: '800' },
+    footnote: { color: theme.sub, fontSize: 12.5, marginTop: 18, lineHeight: 18, textAlign: 'center' },
+    toast: {
+      position: 'absolute',
+      bottom: 24,
+      left: 20,
+      right: 20,
+      backgroundColor: theme.ink,
+      borderRadius: 14,
+      padding: 14,
+      alignItems: 'center',
+    },
+  });
+}

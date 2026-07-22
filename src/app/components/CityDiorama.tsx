@@ -10,11 +10,15 @@ import type {
   UnlockId,
   WeatherInfo,
 } from '../../engine/types';
+import type { LandmarkVisit } from '../../engine/landmarks';
+import type { PlaceVisit } from '../../engine/places';
 
 export interface CityDioramaProps {
   cityId: string;
   archetype: ArchetypeId;
   landmarks: PlaceCategory[];
+  cityLandmarkVisits?: LandmarkVisit[];
+  placeVisits?: PlaceVisit[];
   unlocks: UnlockId[];
   weather?: WeatherInfo;
   hour: number;
@@ -27,6 +31,8 @@ export interface CityDioramaProps {
 /** The daily diorama. Pure function of its props — same day, same city. */
 export default function CityDiorama(props: CityDioramaProps) {
   const { cityId, archetype, landmarks, unlocks, weather, hour, minute, size, dayKey } = props;
+  const cityLandmarkVisits = props.cityLandmarkVisits ?? [];
+  const placeVisits = props.placeVisits ?? [];
 
   const svg = useMemo(() => {
     const scene = generateCity({
@@ -34,10 +40,12 @@ export default function CityDiorama(props: CityDioramaProps) {
       dateKey: dayKey ?? dateKey(),
       archetype,
       landmarks,
+      cityLandmarkVisits,
+      placeVisits,
       unlocks,
     });
     return renderCity(scene, { weather, hour, minute, width: Math.round(size) });
-  }, [cityId, archetype, landmarks, unlocks, weather, hour, minute, size, dayKey]);
+  }, [cityId, archetype, landmarks, cityLandmarkVisits, placeVisits, unlocks, weather, hour, minute, size, dayKey]);
 
   if (Platform.OS === 'web') {
     // react-native-web's Image drops very large data URIs; render a real

@@ -1,4 +1,5 @@
 import { dateKey } from './random';
+import type { CheckInPlace } from './places';
 import type { PlaceCategory, UnlockId } from './types';
 
 /** A visit the user logged. */
@@ -9,6 +10,8 @@ export interface CheckIn {
   category: PlaceCategory;
   /** Local date key YYYY-MM-DD. */
   date: string;
+  /** Optional map/search result metadata for rendering this exact place. */
+  place?: CheckInPlace;
   note?: string;
 }
 

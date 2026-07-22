@@ -5,12 +5,14 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "es.scroobl.cityblocks",
       "entitlements": {
-        "com.apple.security.application-groups": ["group.es.scroobl.cityblocks"]
+        "com.apple.security.application-groups": [
+          "group.es.scroobl.cityblocks"
+        ]
       }
     },
     "android": {
@@ -25,6 +27,9 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "@bacons/apple-targets"
+    ]
   }
 }

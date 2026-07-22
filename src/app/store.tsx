@@ -15,6 +15,8 @@ import { computeProgress, xpForCheckIn, type Progress } from '../engine/rewards'
 import { dateKey, hashString } from '../engine/random';
 import { fallbackWeather, fetchWeather } from '../engine/weather';
 import { findCity, GAZETTEER, type CityDef } from '../engine/gazetteer';
+import { landmarkVisitsForCheckIns, type LandmarkVisit } from '../engine/landmarks';
+import { placeVisitsForCheckIns, type CheckInPlace, type PlaceVisit } from '../engine/places';
 
 const STORAGE_KEY = 'cityblocks/v1';
 
@@ -103,11 +105,15 @@ export interface Store {
   cityCheckIns: CheckIn[];
   /** Landmark categories earned in the selected city. */
   cityLandmarks: PlaceCategory[];
+  /** Real-world city landmarks matched from place names, with visit counts. */
+  cityLandmarkVisits: LandmarkVisit[];
+  /** Searched/manual places in this city, aggregated for custom renderings. */
+  cityPlaceVisits: PlaceVisit[];
   selectCity: (id: string) => void;
   addCustomCity: (name: string, archetype: ArchetypeId, weatherTwinId?: string) => void;
   removeCustomCity: (id: string) => void;
   /** Returns XP earned. */
-  checkIn: (placeName: string, category: PlaceCategory, note?: string) => number;
+  checkIn: (placeName: string, category: PlaceCategory, note?: string, place?: CheckInPlace) => number;
   removeCheckIn: (id: string) => void;
   setGoals: (goals: string[]) => void;
 }
@@ -177,14 +183,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return seen;
   }, [cityCheckIns]);
 
+  const cityLandmarkVisits = useMemo(
+    () => landmarkVisitsForCheckIns(city.id, cityCheckIns),
+    [city.id, cityCheckIns]
+  );
+
+  const cityPlaceVisits = useMemo(
+    () => placeVisitsForCheckIns(cityCheckIns),
+    [cityCheckIns]
+  );
+
   const checkIn = useCallback(
-    (placeName: string, category: PlaceCategory, note?: string) => {
+    (placeName: string, category: PlaceCategory, note?: string, place?: CheckInPlace) => {
       const entry: CheckIn = {
         id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
         cityId: city.id,
         placeName,
         category,
         date: dateKey(),
+        place,
         note,
       };
       const xp = xpForCheckIn(entry, state.checkIns);
@@ -202,6 +219,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     progress,
     cityCheckIns,
     cityLandmarks,
+    cityLandmarkVisits,
+    cityPlaceVisits,
     selectCity: (id) => dispatch({ type: 'selectCity', id }),
     addCustomCity: (name, archetype, weatherTwinId) =>
       dispatch({

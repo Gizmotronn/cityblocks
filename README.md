@@ -26,6 +26,17 @@ screen, previews, and the widget.*
 - **Check-ins build *your* city.** Check in to a museum, café, market,
   viewpoint… and that category becomes a permanent landmark building on the
   city's plate. Your Amsterdam ends up different from anyone else's.
+- **Real landmarks show up too.** Built-in cities have named landmarks
+  with more detailed silhouettes — cathedrals, stations, bridges, opera
+  houses, fortresses, glass towers, civic halls. If you check in to
+  "Big Ben", "Rijksmuseum", "Harpa", "Flinders Street Station", etc., that
+  place is matched by name/alias; the more often you visit it, the more
+  often it appears in that day's block.
+- **Map-backed place search.** Check-in search can call a configurable place
+  search endpoint. By default it uses OpenStreetMap/Nominatim only when the
+  user taps Search, not as autocomplete, and stores the selected place
+  metadata so the engine can generate a custom miniature for that exact
+  place.
 - **Rewards for stretching.** XP pays out most for *new* kinds of places
   and *new* cities. Levels unlock plate decorations (blossom trees, boats,
   a fountain, flags, a hot-air balloon). Streaks and badges track the habit.
@@ -37,6 +48,20 @@ screen, previews, and the widget.*
   town, riverside, harbor, alpine, downtown), optionally borrow live
   weather from a real "twin" city.
 
+## Built-in cities & landscapes
+
+| Landscape | Cities |
+|---|---|
+| **Canal town** | Amsterdam, The Hague, Utrecht, Venice |
+| **Harbor / coastal** | Reykjavík, Akureyri, Oslo, Copenhagen, Tallinn, Helsinki, Lisbon, Sydney, Bergen |
+| **Riverside old town** | Trondheim, Zürich, Prague, London, Paris |
+| **Downtown grid** | Melbourne, Santiago, New York, Tokyo |
+| **Alpine village** | Innsbruck |
+
+Each built-in city has named landmarks in `src/engine/landmarks.ts`. The
+minimum set now includes Reykjavík, Akureyri, Oslo, Trondheim, Melbourne,
+Santiago, Amsterdam, The Hague, London, Zürich, Tallinn, and Helsinki.
+
 ## Run it
 
 ```bash
@@ -44,6 +69,20 @@ npm install
 npm start            # scan QR with Expo Go on your iPhone
 npm run web          # or run in the browser
 ```
+
+Or use the Makefile:
+
+```bash
+make frontend-start  # host Expo dev server on http://localhost:8083
+make frontend-stop
+make backend-start   # Docker Compose service on http://localhost:8081
+make backend-stop
+make status
+```
+
+`make start` runs both the host frontend and the Compose service. The repo
+does not yet have a separate API process; `backend-*` currently controls the
+Compose-managed service layer, ready for a future API/proxy service.
 
 - **iPhone (instant):** install [Expo Go](https://expo.dev/go), run
   `npm start`, scan the QR code. Everything except home-screen widgets
@@ -55,12 +94,33 @@ npm run web          # or run in the browser
   Android). Widgets are planned; the snapshot pipeline is platform-gated
   and documented in docs/WIDGETS.md.
 
+### Run with Docker
+
+```bash
+docker compose up --build
+```
+
+Then open `http://localhost:8081` in a browser. Expo SDK 57 serves the
+development server on port `8081`, and the compose file publishes that port.
+
+For Expo Go on a physical phone, advertise your computer's LAN address to
+Expo before starting the container:
+
+```bash
+EXPO_PACKAGER_PROXY_URL=http://192.168.1.23:8081 docker compose up --build
+```
+
+Replace `192.168.1.23` with your Mac's Wi-Fi/LAN IP. The phone and computer
+need to be on the same network. Native iOS/Android compilation still belongs
+on the host machine or EAS; this container is for the Expo/Metro development
+server, web preview, tests, and scripts.
+
 ## Development
 
 ```bash
 npm run typecheck    # strict TS across app + engine + scripts
 npm test             # engine test suite (determinism, geometry, rewards…)
-npm run demo         # render sample dioramas to out/preview/*.svg
+npm run demo         # render sample city/landscape dioramas to out/preview/*.svg
 npm run shots        # rasterize previews to PNG (headless Chromium)
 ```
 
@@ -72,6 +132,8 @@ src/engine/          pure TypeScript, zero dependencies — the whole product
   generate.ts        seed → city layout (water, streets, blocks, landmarks)
   render.ts          scene → SVG (isometric projection, light, weather)
   archetypes.ts      city styles & palettes
+  landmarks.ts       built-in real landmarks + check-in name matching
+  places.ts          place search, OSM classification, custom render inputs
   weather.ts         Open-Meteo fetch + WMO code mapping + offline fallback
   rewards.ts         XP, levels, streaks, badges, unlocks
   recommend.ts       interest profile + daily comfort/stretch/goal picks

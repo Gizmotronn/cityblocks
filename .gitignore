@@ -42,3 +42,6 @@ yarn-error.*
 
 # rendered previews / app screenshots
 /out
+
+# local make runtime files
+/.make

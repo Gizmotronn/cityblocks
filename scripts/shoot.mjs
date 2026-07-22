@@ -10,7 +10,19 @@ const names =
     ? process.argv.slice(2)
     : fs.readdirSync(dir).filter((f) => f.endsWith('.svg')).map((f) => f.replace(/\.svg$/, ''));
 
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const executableCandidates = [
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+  '/opt/pw-browsers/chromium',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+].filter(Boolean);
+const executablePath = executableCandidates.find((p) => fs.existsSync(p));
+if (!executablePath) {
+  throw new Error(`No Chromium executable found. Tried: ${executableCandidates.join(', ')}`);
+}
+
+const browser = await chromium.launch({ executablePath });
 const page = await browser.newPage({ viewport: { width: 512, height: 512 } });
 for (const name of names) {
   const svg = path.resolve(dir, `${name}.svg`);

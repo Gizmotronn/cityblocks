@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { buildProfile, CATEGORY_META } from '../../engine/recommend';
 import { Card, Chip, SectionTitle } from '../components/ui';
 import { useStore } from '../store';
-import { theme } from '../theme';
+import { useTheme, type Theme } from '../theme';
 
 const UNLOCK_LABEL: Record<string, string> = {
   blossom: '🌸 Blossom trees',
@@ -19,6 +19,8 @@ export default function MeScreen() {
   const { progress } = store;
   const profile = buildProfile(store.state.checkIns);
   const [goalDraft, setGoalDraft] = useState('');
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
 
   const addGoal = () => {
     const g = goalDraft.trim();
@@ -135,37 +137,39 @@ export default function MeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { padding: 16, paddingBottom: 40 },
-  title: { fontSize: 30, fontWeight: '800', color: theme.ink, marginTop: 6 },
-  caption: { color: theme.sub, marginTop: 3 },
-  level: { fontSize: 22, fontWeight: '800', color: theme.ink },
-  barTrack: {
-    height: 10,
-    borderRadius: 6,
-    backgroundColor: theme.bg,
-    marginVertical: 10,
-    overflow: 'hidden',
-  },
-  barFill: { height: 10, borderRadius: 6, backgroundColor: theme.gold },
-  unlockRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 7,
-  },
-  input: {
-    backgroundColor: theme.bg,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: theme.faint,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    color: theme.ink,
-  },
-  add: {
-    color: theme.ink,
-    fontWeight: '800',
-    alignSelf: 'center',
-    padding: 10,
-  },
-});
+function makeStyles(theme: Theme) {
+  return StyleSheet.create({
+    scroll: { padding: 16, paddingBottom: 40 },
+    title: { fontSize: 30, fontWeight: '800', color: theme.ink, marginTop: 6 },
+    caption: { color: theme.sub, marginTop: 3 },
+    level: { fontSize: 22, fontWeight: '800', color: theme.ink },
+    barTrack: {
+      height: 10,
+      borderRadius: 6,
+      backgroundColor: theme.bg,
+      marginVertical: 10,
+      overflow: 'hidden',
+    },
+    barFill: { height: 10, borderRadius: 6, backgroundColor: theme.gold },
+    unlockRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: 7,
+    },
+    input: {
+      backgroundColor: theme.bg,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: theme.faint,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      color: theme.ink,
+    },
+    add: {
+      color: theme.ink,
+      fontWeight: '800',
+      alignSelf: 'center',
+      padding: 10,
+    },
+  });
+}

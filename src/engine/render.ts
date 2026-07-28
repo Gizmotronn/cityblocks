@@ -1,6 +1,6 @@
 import { ARCHETYPES } from './archetypes';
 import { combineSeeds, Rng } from './random';
-import { HU, iso, mix, poly, pts, round1, shade, TILE_H, TILE_W } from './iso';
+import { convexHull, HU, iso, mix, poly, pts, round1, shade, TILE_H, TILE_W } from './iso';
 import type {
   BoatItem,
   BridgeItem,
@@ -38,6 +38,27 @@ interface Mood {
   grayT: number; // wash toward gray (overcast/rain/fog)
   nightT: number; // wash toward night blue
   snow: boolean;
+}
+
+/**
+ * Sun direction + reach for cast shadows. The sun arcs from one side of the
+ * plate to the other over the day; shadows are long and shallow at the
+ * edges of daylight, short near solar noon. Returns null outside daylight
+ * hours (night shadows would need moonlight, which we skip as too subtle
+ * to read at this scale).
+ */
+export function sunShadow(hour: number, minute: number): { dx: number; dy: number; lenFactor: number } | null {
+  const t = hour + minute / 60;
+  if (t < 6 || t > 20) return null;
+  const frac = Math.min(1, Math.max(0, (t - 6) / 14));
+  const azimuth = Math.PI * (0.12 + frac * 0.76);
+  const noon = 13;
+  const elevation = 1 - Math.min(1, Math.abs(t - noon) / 7);
+  return {
+    dx: Math.cos(azimuth),
+    dy: Math.sin(azimuth),
+    lenFactor: 0.45 + (1 - elevation) * 1.7,
+  };
 }
 
 function moodFor(weather: WeatherInfo | undefined, hour: number): Mood {
@@ -299,6 +320,49 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
           C(QUAY, 0.8)
         );
       }
+    }
+  }
+
+  // --- cast shadows (directional sun light) --------------------------------
+  const flatLight = night || cond === 'overcast' || cond === 'rain' || cond === 'drizzle' || cond === 'thunder' || cond === 'fog';
+  const sun = flatLight ? null : sunShadow(hour, minute);
+  if (sun) {
+    const reach = 0.6 * sun.lenFactor;
+    const shadowOpacity = cond === 'partly' ? 0.1 : cond === 'snow' ? 0.13 : 0.17;
+    for (const it of scene.items) {
+      let x: number, y: number, w: number, d: number, h: number;
+      if (it.kind === 'building') {
+        x = it.x;
+        y = it.y;
+        w = it.w;
+        d = it.d;
+        h = it.floors * FLOOR + 0.5;
+      } else if (it.kind === 'tower') {
+        x = it.x;
+        y = it.y;
+        w = it.w;
+        d = it.d;
+        h = it.h + 2.2;
+      } else if (it.kind === 'cityLandmark') {
+        x = it.x;
+        y = it.y;
+        w = it.w;
+        d = it.d;
+        h = it.h + 0.6;
+      } else {
+        continue;
+      }
+      const dx = sun.dx * reach * h;
+      const dy = sun.dy * reach * h;
+      const corners: Array<[number, number]> = [
+        [x, y],
+        [x + w, y],
+        [x + w, y + d],
+        [x, y + d],
+      ];
+      const hull = convexHull([...corners, ...corners.map(([cx, cy]) => [cx + dx, cy + dy] as [number, number])]);
+      const projected = hull.map(([gx, gy]) => iso(gx, gy, 0));
+      put(`<polygon points="${pts(projected)}" fill="#12151c" opacity="${shadowOpacity}"/>`);
     }
   }
 

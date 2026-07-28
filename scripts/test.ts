@@ -1,7 +1,7 @@
 /** Engine sanity tests. Run: npm test (uses tsx). */
 import * as assert from 'node:assert/strict';
 import { generateCity, rotateScene } from '../src/engine/generate';
-import { renderCity } from '../src/engine/render';
+import { renderCity, sunShadow } from '../src/engine/render';
 import { conditionFromWmo } from '../src/engine/weather';
 import { computeProgress, xpForCheckIn, type CheckIn } from '../src/engine/rewards';
 import { buildProfile, recommend } from '../src/engine/recommend';
@@ -197,6 +197,26 @@ test('render output is a plausible svg for all weathers', () => {
       assert.ok(!svg.includes('NaN') && !svg.includes('undefined'), `${condition} has NaN/undefined`);
     }
   }
+});
+
+test('cast shadows: present in clear daylight, absent at night and under overcast', () => {
+  const s = generateCity({ cityId: 'zurich', dateKey: '2026-07-10', archetype: 'riverside' });
+  const clearDay = renderCity(s, { weather: { condition: 'clear', temperatureC: 18, windKph: 5, isDay: true }, hour: 9, minute: 0 });
+  const clearNight = renderCity(s, { weather: { condition: 'clear', temperatureC: 12, windKph: 5, isDay: false }, hour: 23, minute: 0 });
+  const overcastDay = renderCity(s, { weather: { condition: 'overcast', temperatureC: 15, windKph: 5, isDay: true }, hour: 9, minute: 0 });
+  assert.ok(clearDay.includes('fill="#12151c"'), 'expected shadow polygons in clear daylight');
+  assert.ok(!clearNight.includes('fill="#12151c"'), 'expected no shadow polygons at night');
+  assert.ok(!overcastDay.includes('fill="#12151c"'), 'expected no shadow polygons under overcast');
+});
+
+test('sunShadow: longer near sunrise/sunset than solar noon, null at night', () => {
+  const dawn = sunShadow(6, 30)!;
+  const noon = sunShadow(13, 0)!;
+  const dusk = sunShadow(19, 30)!;
+  assert.ok(dawn.lenFactor > noon.lenFactor, 'dawn shadows should reach farther than noon');
+  assert.ok(dusk.lenFactor > noon.lenFactor, 'dusk shadows should reach farther than noon');
+  assert.equal(sunShadow(2, 0), null);
+  assert.equal(sunShadow(23, 0), null);
 });
 
 test('wmo mapping covers key codes', () => {

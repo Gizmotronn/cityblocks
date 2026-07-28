@@ -1,7 +1,7 @@
 /** Engine sanity tests. Run: npm test (uses tsx). */
 import * as assert from 'node:assert/strict';
 import { generateCity, rotateScene } from '../src/engine/generate';
-import { renderCity, sunShadow } from '../src/engine/render';
+import { renderCity, skyWarmth, sunShadow, sunTimePhase } from '../src/engine/render';
 import { conditionFromWmo } from '../src/engine/weather';
 import { computeProgress, xpForCheckIn, type CheckIn } from '../src/engine/rewards';
 import { buildProfile, recommend } from '../src/engine/recommend';
@@ -238,6 +238,30 @@ test('sunShadow: longer near sunrise/sunset than solar noon, null at night', () 
   assert.ok(dusk.lenFactor > noon.lenFactor, 'dusk shadows should reach farther than noon');
   assert.equal(sunShadow(2, 0), null);
   assert.equal(sunShadow(23, 0), null);
+});
+
+test('skyWarmth peaks at dawn/dusk, zero at midday and deep night', () => {
+  assert.ok(skyWarmth(6, 18) > 0.9, 'expected near-full warmth right at sunrise');
+  assert.ok(skyWarmth(19, 42) > 0.9, 'expected near-full warmth right at sunset');
+  assert.equal(skyWarmth(13, 0), 0);
+  assert.equal(skyWarmth(2, 0), 0);
+});
+
+test('sunTimePhase: frac sweeps 0..1 across the day, elevation peaks at noon', () => {
+  assert.equal(sunTimePhase(5, 0).frac, 0);
+  assert.equal(sunTimePhase(21, 0).frac, 1);
+  assert.ok(sunTimePhase(13, 0).elevation > sunTimePhase(6, 0).elevation);
+  assert.ok(sunTimePhase(13, 0).elevation > sunTimePhase(20, 0).elevation);
+});
+
+test('sky gradient: warm horizon stops present at sunset, absent at midday and under overcast', () => {
+  const s = generateCity({ cityId: 'oslo', dateKey: '2026-07-10', archetype: 'coastal' });
+  const sunset = renderCity(s, { weather: { condition: 'clear', temperatureC: 14, windKph: 5, isDay: true }, hour: 19, minute: 30 });
+  const midday = renderCity(s, { weather: { condition: 'clear', temperatureC: 20, windKph: 5, isDay: true }, hour: 13, minute: 0 });
+  const overcastSunset = renderCity(s, { weather: { condition: 'overcast', temperatureC: 14, windKph: 5, isDay: true }, hour: 19, minute: 30 });
+  assert.ok(sunset.includes('offset="0.62"'), 'expected a warm mid-sky gradient stop at sunset');
+  assert.ok(!midday.includes('offset="0.62"'), 'expected a flat two-stop gradient at midday');
+  assert.ok(!overcastSunset.includes('offset="0.62"'), 'expected no warm banding under overcast skies');
 });
 
 test('wmo mapping covers key codes', () => {

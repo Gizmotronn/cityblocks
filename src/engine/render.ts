@@ -47,6 +47,28 @@ interface Mood {
  * hours (night shadows would need moonlight, which we skip as too subtle
  * to read at this scale).
  */
+/**
+ * Where the sun sits along the sky band (0 = east edge, 1 = west edge) and
+ * how high it is (0 = on the horizon, 1 = overhead), for the sky gradient
+ * and horizon glow. Clamped to a 5am-9pm band so early dawn/late dusk still
+ * place a low sun rather than snapping to an edge.
+ */
+export function sunTimePhase(hour: number, minute: number): { frac: number; elevation: number } {
+  const t = hour + minute / 60;
+  const clamped = Math.min(21, Math.max(5, t));
+  const frac = (clamped - 5) / 16;
+  const noon = 13;
+  const elevation = 1 - Math.min(1, Math.abs(t - noon) / 8);
+  return { frac, elevation };
+}
+
+/** 0..1 warmth of sunrise/sunset horizon banding, peaking near dawn and dusk. */
+export function skyWarmth(hour: number, minute: number): number {
+  const t = hour + minute / 60;
+  const d = Math.min(Math.abs(t - 6.3), Math.abs(t - 19.7));
+  return Math.max(0, 1 - d / 2.4);
+}
+
 export function sunShadow(hour: number, minute: number): { dx: number; dy: number; lenFactor: number } | null {
   const t = hour + minute / 60;
   if (t < 6 || t > 20) return null;
@@ -128,10 +150,33 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
   if (opts.background !== 'transparent') {
     const bgTop = night ? '#262c3a' : C('#dbd9d6', 1);
     const bgBot = night ? '#1d222d' : C('#c9c7c3', 1);
+    // Sunrise/sunset banding: only under open sky, where a horizon glow
+    // would actually be visible (not under overcast/fog/rain).
+    const warmth = cond === 'clear' || cond === 'partly' || cond === 'snow' ? skyWarmth(hour, minute) : 0;
+    const stops: Array<[number, string]> = [[0, bgTop]];
+    if (warmth > 0.03) {
+      const horizonWarm = night ? '#6e5566' : '#f3ad70';
+      const midWarm = mix(bgTop, night ? '#584a63' : '#e88e69', Math.min(1, warmth * 0.75));
+      stops.push([0.62, midWarm], [1, mix(bgBot, horizonWarm, Math.min(1, warmth * 1.15))]);
+    } else {
+      stops.push([1, bgBot]);
+    }
     put(
-      `<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bgTop}"/><stop offset="1" stop-color="${bgBot}"/></linearGradient>` +
+      `<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">${stops
+        .map(([offset, color]) => `<stop offset="${offset}" stop-color="${color}"/>`)
+        .join('')}</linearGradient>` +
         `<rect x="${vbX}" y="${vbY}" width="${side}" height="${side}" fill="url(#bg)"/>`
     );
+    if (warmth > 0.15 && (cond === 'clear' || cond === 'partly')) {
+      const { frac, elevation } = sunTimePhase(hour, minute);
+      const sunX = vbX + side * (0.1 + frac * 0.8);
+      const sunY = vbY + headroom * (1 - Math.min(1, elevation + 0.1)) * 0.94;
+      const glow = night ? '#e8c9a0' : '#ffdca0';
+      put(
+        `<circle cx="${round1(sunX)}" cy="${round1(sunY)}" r="34" fill="${glow}" opacity="${round1(0.5 * warmth)}" filter="url(#soft2)"/>` +
+          `<circle cx="${round1(sunX)}" cy="${round1(sunY)}" r="13" fill="${glow}" opacity="${round1(0.85 * warmth)}"/>`
+      );
+    }
     if (night && (cond === 'clear' || cond === 'partly')) {
       // Stars + moon.
       for (let i = 0; i < 26; i++) {

@@ -120,7 +120,10 @@ export type CityLandmarkVariant =
   | 'castle'
   | 'monument'
   | 'observatory'
-  | 'bridge';
+  | 'bridge'
+  | 'latticeTower'
+  | 'stepped'
+  | 'archBridge';
 
 export interface CityLandmarkItem {
   kind: 'cityLandmark';
@@ -137,6 +140,8 @@ export interface CityLandmarkItem {
   accent: string;
   /** Repeated visits make the landmark more likely and slightly richer. */
   visits: number;
+  /** Only clock towers (Big Ben, Westerkerk...) get a clock face on a 'tower' variant. */
+  hasClock?: boolean;
 }
 
 export interface TreeItem {

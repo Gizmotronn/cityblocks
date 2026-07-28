@@ -14,6 +14,8 @@ export interface BuiltinLandmark {
   wall: string;
   roof: string;
   accent: string;
+  /** Only real clock towers render a clock face on a 'tower' variant. */
+  hasClock?: boolean;
 }
 
 export interface LandmarkVisit {
@@ -29,7 +31,7 @@ const L = (
   variant: CityLandmarkVariant,
   aliases: string[],
   colors: { wall: string; roof: string; accent: string },
-  size: { w?: number; d?: number; h?: number } = {}
+  size: { w?: number; d?: number; h?: number; hasClock?: boolean } = {}
 ): BuiltinLandmark => ({
   id,
   cityId,
@@ -40,6 +42,7 @@ const L = (
   w: size.w ?? 2,
   d: size.d ?? 2,
   h: size.h ?? 4.4,
+  hasClock: size.hasClock,
   ...colors,
 });
 
@@ -60,7 +63,7 @@ export const BUILTIN_LANDMARKS: BuiltinLandmark[] = [
   L('oslo', 'akershus', 'Akershus Fortress', 'museum', 'castle', ['Akershus Castle'], stone, { w: 3, h: 4.2 }),
   L('oslo', 'oslo-city-hall', 'Oslo City Hall', 'gallery', 'civic', ['Radhuset', 'Rådhuset'], brick, { w: 3, h: 4.8 }),
   L('trondheim', 'nidarosdomen', 'Nidaros Cathedral', 'museum', 'cathedral', ['Nidarosdomen'], stone, { w: 3, h: 6.4 }),
-  L('trondheim', 'old-town-bridge', 'Old Town Bridge', 'viewpoint', 'bridge', ['Gamle Bybro'], { wall: '#b5443c', roof: '#8a5a4a', accent: '#efe7d8' }, { h: 2.8 }),
+  L('trondheim', 'old-town-bridge', 'Old Town Bridge', 'viewpoint', 'archBridge', ['Gamle Bybro'], { wall: '#b5443c', roof: '#8a5a4a', accent: '#efe7d8' }, { h: 2.8 }),
   L('trondheim', 'kristiansten', 'Kristiansten Fortress', 'viewpoint', 'castle', ['Kristiansten'], stone, { h: 4 }),
   L('melbourne', 'flinders-street', 'Flinders Street Station', 'station', 'station', ['Flinders St Station'], { wall: '#d9b85f', roof: '#5f8f93', accent: '#b5443c' }, { w: 3, h: 4.6 }),
   L('melbourne', 'fed-square', 'Federation Square', 'gallery', 'museum', ['Fed Square'], { wall: '#c98261', roof: '#8a8780', accent: '#3f7d8c' }, { w: 3, h: 3.8 }),
@@ -70,18 +73,18 @@ export const BUILTIN_LANDMARKS: BuiltinLandmark[] = [
   L('santiago', 'santa-lucia', 'Santa Lucia Hill', 'park', 'monument', ['Cerro Santa Lucia', 'Cerro Santa Lucía'], { wall: '#c8a37e', roof: '#7a5f4e', accent: '#9db77f' }, { h: 4.2 }),
   L('amsterdam', 'rijksmuseum', 'Rijksmuseum', 'museum', 'museum', ['Rijks'], brick, { w: 3, h: 4.8 }),
   L('amsterdam', 'centraal-station', 'Amsterdam Centraal', 'station', 'station', ['Centraal Station', 'Amsterdam Central'], brick, { w: 3, h: 4.6 }),
-  L('amsterdam', 'westerkerk', 'Westerkerk', 'viewpoint', 'tower', ['Westertoren'], copper, { h: 6.6 }),
+  L('amsterdam', 'westerkerk', 'Westerkerk', 'viewpoint', 'tower', ['Westertoren'], copper, { h: 6.6, hasClock: true }),
   L('the-hague', 'binnenhof', 'Binnenhof', 'museum', 'civic', ['Ridderzaal'], stone, { w: 3, h: 4.4 }),
   L('the-hague', 'peace-palace', 'Peace Palace', 'museum', 'civic', ['Vredespaleis'], brick, { w: 3, h: 5.2 }),
   L('the-hague', 'mauritshuis', 'Mauritshuis', 'gallery', 'museum', ['Mauritshuis Museum'], pale, { h: 3.8 }),
   L('london', 'tower-bridge', 'Tower Bridge', 'viewpoint', 'bridge', ['London Tower Bridge'], stone, { w: 3, h: 5.2 }),
-  L('london', 'big-ben', 'Big Ben', 'viewpoint', 'tower', ['Elizabeth Tower'], stone, { h: 7.4 }),
+  L('london', 'big-ben', 'Big Ben', 'viewpoint', 'tower', ['Elizabeth Tower'], stone, { h: 7.4, hasClock: true }),
   L('london', 'st-pauls', "St Paul's Cathedral", 'museum', 'cathedral', ['Saint Pauls', "St Paul"], pale, { w: 3, h: 5.4 }),
   L('zurich', 'grossmunster', 'Grossmunster', 'viewpoint', 'cathedral', ['Grossmünster'], stone, { h: 6.2 }),
   L('zurich', 'fraumunster', 'Fraumunster', 'museum', 'cathedral', ['Fraumünster'], copper, { h: 5.8 }),
   L('zurich', 'hauptbahnhof', 'Zurich Hauptbahnhof', 'station', 'station', ['Zürich HB', 'Zurich HB'], pale, { w: 3, h: 4.2 }),
   L('tallinn', 'alexander-nevsky', 'Alexander Nevsky Cathedral', 'museum', 'cathedral', ['Nevsky Cathedral'], { wall: '#e8d9c2', roof: '#5f4f44', accent: '#d9c06a' }, { h: 5.8 }),
-  L('tallinn', 'tallinn-town-hall', 'Tallinn Town Hall', 'museum', 'tower', ['Raekoda'], stone, { h: 6.2 }),
+  L('tallinn', 'tallinn-town-hall', 'Tallinn Town Hall', 'museum', 'tower', ['Raekoda'], stone, { h: 6.2, hasClock: true }),
   L('tallinn', 'kumu', 'Kumu', 'gallery', 'museum', ['Kumu Art Museum'], pale, { h: 3.8 }),
   L('helsinki', 'helsinki-cathedral', 'Helsinki Cathedral', 'museum', 'cathedral', ['Tuomiokirkko'], pale, { w: 3, h: 5.6 }),
   L('helsinki', 'helsinki-central-station', 'Helsinki Central Station', 'station', 'station', ['Rautatieasema'], { wall: '#c78768', roof: '#6e8794', accent: '#d9a441' }, { w: 3, h: 4.6 }),
@@ -89,14 +92,14 @@ export const BUILTIN_LANDMARKS: BuiltinLandmark[] = [
   L('copenhagen', 'nyhavn', 'Nyhavn', 'cafe', 'civic', ['Nyhavn Harbor'], { wall: '#d9a441', roof: '#a5624f', accent: '#4a7fb5' }, { h: 3.5 }),
   L('lisbon', 'belem-tower', 'Belem Tower', 'viewpoint', 'tower', ['Belém Tower', 'Torre de Belem'], stone, { h: 5.6 }),
   L('innsbruck', 'golden-roof', 'Golden Roof', 'museum', 'civic', ['Goldenes Dachl'], { wall: '#d9c0a0', roof: '#d0a73d', accent: '#5f4f44' }, { h: 3.8 }),
-  L('utrecht', 'dom-tower', 'Dom Tower', 'viewpoint', 'tower', ['Domtoren'], stone, { h: 7.2 }),
-  L('prague', 'charles-bridge', 'Charles Bridge', 'viewpoint', 'bridge', ['Karluv Most'], stone, { w: 3, h: 3.4 }),
-  L('nyc', 'empire-state', 'Empire State Building', 'viewpoint', 'glassTower', ['Empire State'], { wall: '#cfc9bd', roof: '#8a8780', accent: '#d9a441' }, { h: 8.4 }),
-  L('tokyo', 'tokyo-tower', 'Tokyo Tower', 'viewpoint', 'tower', ['Tokyo Skytree'], { wall: '#e8e2d4', roof: '#c9524a', accent: '#c9524a' }, { h: 7.8 }),
+  L('utrecht', 'dom-tower', 'Dom Tower', 'viewpoint', 'tower', ['Domtoren'], stone, { h: 7.2, hasClock: true }),
+  L('prague', 'charles-bridge', 'Charles Bridge', 'viewpoint', 'archBridge', ['Karluv Most'], stone, { w: 3, h: 3.4 }),
+  L('nyc', 'empire-state', 'Empire State Building', 'viewpoint', 'stepped', ['Empire State'], { wall: '#cfc9bd', roof: '#8a8780', accent: '#d9a441' }, { h: 8.4 }),
+  L('tokyo', 'tokyo-tower', 'Tokyo Tower', 'viewpoint', 'latticeTower', ['Tokyo Skytree'], { wall: '#e8e2d4', roof: '#c9524a', accent: '#c9524a' }, { h: 7.8 }),
   L('sydney', 'sydney-opera-house', 'Sydney Opera House', 'music', 'opera', ['Opera House'], pale, { w: 3, h: 4.5 }),
-  L('venice', 'rialto', 'Rialto Bridge', 'viewpoint', 'bridge', ['Ponte di Rialto'], stone, { w: 3, h: 3.4 }),
+  L('venice', 'rialto', 'Rialto Bridge', 'viewpoint', 'archBridge', ['Ponte di Rialto'], stone, { w: 3, h: 3.4 }),
   L('bergen', 'bryggen', 'Bryggen', 'museum', 'civic', ['Bryggen Wharf'], { wall: '#b06f5c', roof: '#8a5a4a', accent: '#d9a441' }, { h: 3.8 }),
-  L('paris', 'eiffel-tower', 'Eiffel Tower', 'viewpoint', 'tower', ['Tour Eiffel'], { wall: '#9a968e', roof: '#7d7b76', accent: '#d9a441' }, { h: 8 }),
+  L('paris', 'eiffel-tower', 'Eiffel Tower', 'viewpoint', 'latticeTower', ['Tour Eiffel'], { wall: '#9a968e', roof: '#7d7b76', accent: '#d9a441' }, { h: 8 }),
 ];
 
 export function landmarksForCity(cityId: string): BuiltinLandmark[] {

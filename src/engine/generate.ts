@@ -285,6 +285,7 @@ export function generateCity(opts: GenerateOptions): Scene {
       roof: landmark.roof,
       accent: landmark.accent,
       visits,
+      hasClock: landmark.hasClock ?? false,
     });
   }
 

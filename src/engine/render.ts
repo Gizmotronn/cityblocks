@@ -1164,7 +1164,7 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
         d: l.d * 0.56,
         h: l.h,
         spire: l.h > 7.6 ? 'flat' : 'pyramid',
-        clock: true,
+        clock: !!l.hasClock,
         wall: l.wall,
         roof: l.roof,
       };
@@ -1172,6 +1172,115 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
       for (let i = 0; i < detail; i++) {
         const p = iso(l.x + l.w * (0.2 + i * 0.18), l.y + l.d + 0.05, 0.75);
         put(`<circle cx="${round1(p.x)}" cy="${round1(p.y)}" r="2" fill="${C(l.accent, 1)}"/>`);
+      }
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'latticeTower') {
+      // Eiffel/Tokyo-Tower silhouette: tapering open lattice on four splayed
+      // legs, not a walled building — the single biggest "generic box" fix.
+      const cx = l.x + l.w / 2;
+      const cy = l.y + l.d / 2;
+      const gauge = Math.min(l.w, l.d);
+      const boundaries = [
+        { t: 0, w: gauge * 0.74 },
+        { t: 0.35, w: gauge * 0.42 },
+        { t: 0.68, w: gauge * 0.22 },
+        { t: 1, w: gauge * 0.06 },
+      ];
+      for (let i = 0; i < boundaries.length - 1; i++) {
+        const a = boundaries[i];
+        const b = boundaries[i + 1];
+        const z0 = a.t * l.h;
+        const z1 = b.t * l.h;
+        const shadeTone = 0.82 - i * 0.05;
+        face(
+          [
+            [cx - a.w / 2, cy + a.w / 2, z0],
+            [cx + a.w / 2, cy + a.w / 2, z0],
+            [cx + b.w / 2, cy + b.w / 2, z1],
+            [cx - b.w / 2, cy + b.w / 2, z1],
+          ],
+          C(l.wall, shadeTone, true)
+        );
+        face(
+          [
+            [cx + a.w / 2, cy - a.w / 2, z0],
+            [cx + a.w / 2, cy + a.w / 2, z0],
+            [cx + b.w / 2, cy + b.w / 2, z1],
+            [cx + b.w / 2, cy - b.w / 2, z1],
+          ],
+          C(l.wall, shadeTone * 0.78, true)
+        );
+        const p0a = iso(cx - a.w / 2, cy + a.w / 2, z0);
+        const p0b = iso(cx + a.w / 2, cy + a.w / 2, z0);
+        const p1a = iso(cx - b.w / 2, cy + b.w / 2, z1);
+        const p1b = iso(cx + b.w / 2, cy + b.w / 2, z1);
+        const braceColor = C(l.accent, 1);
+        put(`<line x1="${round1(p0a.x)}" y1="${round1(p0a.y)}" x2="${round1(p1b.x)}" y2="${round1(p1b.y)}" stroke="${braceColor}" stroke-width="0.8" opacity="0.55"/>`);
+        put(`<line x1="${round1(p0b.x)}" y1="${round1(p0b.y)}" x2="${round1(p1a.x)}" y2="${round1(p1a.y)}" stroke="${braceColor}" stroke-width="0.8" opacity="0.55"/>`);
+      }
+      // Splayed legs at the base — the tell-tale silhouette cue.
+      const b0 = boundaries[0];
+      const legOut = gauge * 0.4;
+      const legTop = iso(cx - b0.w / 2, cy + b0.w / 2, b0.t * l.h);
+      const legGround = iso(cx - b0.w / 2 - legOut, cy + b0.w / 2 + legOut, 0);
+      const legTop2 = iso(cx + b0.w / 2, cy + b0.w / 2, b0.t * l.h);
+      const legGround2 = iso(cx + b0.w / 2 + legOut, cy + b0.w / 2 + legOut, 0);
+      put(`<line x1="${round1(legTop.x)}" y1="${round1(legTop.y)}" x2="${round1(legGround.x)}" y2="${round1(legGround.y)}" stroke="${C(l.wall, 0.8)}" stroke-width="1.8"/>`);
+      put(`<line x1="${round1(legTop2.x)}" y1="${round1(legTop2.y)}" x2="${round1(legGround2.x)}" y2="${round1(legGround2.y)}" stroke="${C(l.wall, 0.6)}" stroke-width="1.8"/>`);
+      // Mast + aviation light at the tip.
+      const mastBase = iso(cx, cy, l.h);
+      const mastTop = iso(cx, cy, l.h + 0.9);
+      put(`<line x1="${round1(mastBase.x)}" y1="${round1(mastBase.y)}" x2="${round1(mastTop.x)}" y2="${round1(mastTop.y)}" stroke="${C(l.wall, 1)}" stroke-width="1.3"/>`);
+      put(`<circle cx="${round1(mastTop.x)}" cy="${round1(mastTop.y)}" r="2" fill="${night ? '#ff6a55' : C(l.accent, 1)}"/>`);
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'stepped') {
+      // Art-Deco setback skyscraper (Empire State Building): tiers narrow as
+      // they rise, capped with a spire mast rather than a flat glass box.
+      const tiers = [
+        { frac: 1, hFrac: 0.5 },
+        { frac: 0.72, hFrac: 0.24 },
+        { frac: 0.48, hFrac: 0.16 },
+        { frac: 0.26, hFrac: 0.1 },
+      ];
+      let z = 0;
+      for (const tier of tiers) {
+        const tw = l.w * tier.frac;
+        const td = l.d * tier.frac;
+        const th = l.h * tier.hFrac;
+        boxFaces(l.x + (l.w - tw) / 2, l.y + (l.d - td) / 2, tw, td, z, z + th, l.wall);
+        z += th;
+      }
+      const cx = l.x + l.w / 2;
+      const cy = l.y + l.d / 2;
+      const mastBase = iso(cx, cy, z);
+      const mastTop = iso(cx, cy, z + 0.9);
+      put(`<line x1="${round1(mastBase.x)}" y1="${round1(mastBase.y)}" x2="${round1(mastTop.x)}" y2="${round1(mastTop.y)}" stroke="${C(l.roof, 1)}" stroke-width="1.8"/>`);
+      put(`<circle cx="${round1(mastTop.x)}" cy="${round1(mastTop.y)}" r="1.8" fill="${night ? '#ff6a55' : C(l.accent, 1)}"/>`);
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'archBridge') {
+      // Solid masonry span (Charles Bridge, Rialto): arch cutouts and lamp
+      // posts along the deck, not suspension towers/cables.
+      boxFaces(l.x, l.y + l.d * 0.38, l.w, l.d * 0.24, 0.02, 0.3, l.wall);
+      const archCount = Math.max(2, Math.round(l.w));
+      for (let i = 0; i < archCount; i++) {
+        const ax = l.x + ((i + 0.5) * l.w) / archCount;
+        const p = iso(ax, l.y + l.d * 0.62, 0.16);
+        put(`<path d="M ${round1(p.x - 7)} ${round1(p.y + 4)} a 7 5 0 0 1 14 0 Z" fill="${C(arch.water, 0.55)}"/>`);
+      }
+      for (let i = 0; i <= archCount; i++) {
+        const lx = l.x + (i * l.w) / archCount;
+        const p = iso(lx, l.y + l.d * 0.5, 0.3);
+        put(`<line x1="${round1(p.x)}" y1="${round1(p.y)}" x2="${round1(p.x)}" y2="${round1(p.y - 6)}" stroke="${C('#3d3a35', 1)}" stroke-width="1"/>`);
+        put(`<circle cx="${round1(p.x)}" cy="${round1(p.y - 6)}" r="1.6" fill="${night ? '#ffdb8a' : '#e8e2d2'}"/>`);
       }
       drawLandmarkSignature();
       return;

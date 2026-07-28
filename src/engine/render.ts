@@ -728,6 +728,23 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
         C('#5a4a3c', 0.9)
       );
     }
+    drawWeatherStreak('left', x, y, w, d, z1);
+    drawWeatherStreak('right', x, y, w, d, z1);
+  }
+
+  /** A faint vertical rain/soot stain on a facade — breaks up perfectly clean walls. */
+  function drawWeatherStreak(side: 'left' | 'right', x: number, y: number, w: number, d: number, z1: number) {
+    if (!rng.chance(0.3)) return;
+    const span = side === 'left' ? w : d;
+    const t = rng.range(0.12, 0.88) * span;
+    const topZ = z1 * (1 - rng.range(0.2, 0.6));
+    const sw = 0.045;
+    const corners: Array<[number, number, number]> =
+      side === 'left'
+        ? [[x + t - sw, y + d, topZ], [x + t + sw, y + d, topZ], [x + t + sw, y + d, 0], [x + t - sw, y + d, 0]]
+        : [[x + w, y + t - sw, topZ], [x + w, y + t + sw, topZ], [x + w, y + t + sw, 0], [x + w, y + t - sw, 0]];
+    const p = pts(corners.map(([gx, gy, z]) => iso(gx, gy, z)));
+    put(`<polygon points="${p}" fill="#000" opacity="${round1(rng.range(0.06, 0.13))}"/>`);
   }
 
   function gableFrontPoints(
@@ -818,6 +835,34 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
         ],
         C(b.roof, 1.02, true)
       );
+    } else if (b.roofType === 'hip') {
+      // Pyramidal hip: all four eaves slope up to a single overhanging apex.
+      const eave = 0.16;
+      const apex: [number, number, number] = [b.x + b.w / 2, b.y + b.d / 2, z2 + 0.3];
+      face(
+        [
+          [b.x - eave, b.y + b.d + eave, z1],
+          [b.x + b.w + eave, b.y + b.d + eave, z1],
+          apex,
+        ],
+        C(b.roof, 0.9, true)
+      );
+      face(
+        [
+          [b.x + b.w + eave, b.y - eave, z1],
+          [b.x + b.w + eave, b.y + b.d + eave, z1],
+          apex,
+        ],
+        C(b.roof, 0.68, true)
+      );
+      const ap = iso(...apex);
+      const c1 = iso(b.x - eave, b.y + b.d + eave, z1);
+      const c2 = iso(b.x + b.w + eave, b.y + b.d + eave, z1);
+      const c3 = iso(b.x + b.w + eave, b.y - eave, z1);
+      const hipStroke = C(b.roof, 1.15, true);
+      put(`<line x1="${round1(ap.x)}" y1="${round1(ap.y)}" x2="${round1(c1.x)}" y2="${round1(c1.y)}" stroke="${hipStroke}" stroke-width="1"/>`);
+      put(`<line x1="${round1(ap.x)}" y1="${round1(ap.y)}" x2="${round1(c2.x)}" y2="${round1(c2.y)}" stroke="${hipStroke}" stroke-width="1"/>`);
+      put(`<line x1="${round1(ap.x)}" y1="${round1(ap.y)}" x2="${round1(c3.x)}" y2="${round1(c3.y)}" stroke="${hipStroke}" stroke-width="1"/>`);
     } else if (b.ridgeAxis === 'x') {
       // Ridge runs along x; visible slope faces front-left, gable faces right.
       face(
@@ -857,6 +902,8 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
       const r2 = iso(b.x + b.w / 2, b.y + b.d, z2);
       put(`<line x1="${round1(r1.x)}" y1="${round1(r1.y)}" x2="${round1(r2.x)}" y2="${round1(r2.y)}" stroke="${C(b.roof, 1.18, true)}" stroke-width="1.6"/>`);
     }
+
+    drawChimney(b, z1, z2);
 
     // Awning over the front (left) face's ground floor.
     if (b.awning) {
@@ -1317,6 +1364,25 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
       ],
       C(color, 0.66)
     );
+  }
+
+  /** A small brick chimney stack on some pitched roofs, with a night-time smoke wisp. */
+  function drawChimney(b: BuildingItem, z1: number, z2: number) {
+    if (b.roofType === 'flat') return;
+    if (!rng.chance(0.22)) return;
+    const cx = b.x + rng.range(0.28, 0.72) * b.w;
+    const cy = b.y + rng.range(0.2, 0.42) * b.d;
+    const h0 = z1 + (z2 - z1) * rng.range(0.35, 0.6);
+    const h1 = h0 + rng.range(0.4, 0.55);
+    boxFaces(cx - 0.09, cy - 0.09, 0.18, 0.18, h0, h1, '#8a7466');
+    const cap = iso(cx, cy, h1 + 0.04);
+    put(`<rect x="${round1(cap.x - 5.5)}" y="${round1(cap.y - 2)}" width="11" height="3.6" rx="1" fill="${C('#4d4640', 1)}"/>`);
+    if (night && rng.chance(0.5)) {
+      const s1 = iso(cx, cy, h1 + 0.35);
+      const s2 = iso(cx + 0.16, cy + 0.1, h1 + 0.85);
+      put(`<ellipse cx="${round1(s1.x)}" cy="${round1(s1.y)}" rx="2.6" ry="4" fill="#cfd2d6" opacity="0.22" filter="url(#soft)"/>`);
+      put(`<ellipse cx="${round1(s2.x)}" cy="${round1(s2.y)}" rx="4.2" ry="6" fill="#cfd2d6" opacity="0.16" filter="url(#soft)"/>`);
+    }
   }
 
   function drawBoat(b: BoatItem) {

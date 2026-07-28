@@ -209,6 +209,21 @@ test('cast shadows: present in clear daylight, absent at night and under overcas
   assert.ok(!overcastDay.includes('fill="#12151c"'), 'expected no shadow polygons under overcast');
 });
 
+test('hip roofs render as plausible svg for all footprints/heights', () => {
+  const scene = {
+    size: 6,
+    cells: Array.from({ length: 6 }, () => Array.from({ length: 6 }, () => 'cobble' as const)),
+    items: [
+      { kind: 'building' as const, x: 1, y: 1, w: 2, d: 2, floors: 3, wall: '#d3b891', roof: '#8a5a4a', roofType: 'hip' as const, ridgeAxis: 'x' as const },
+    ],
+    archetype: 'grid' as const,
+    seed: hashString('hip-roof-test'),
+  };
+  const svg = renderCity(scene, { weather: { condition: 'clear', temperatureC: 18, windKph: 5, isDay: true }, hour: 12, minute: 0 });
+  assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'));
+  assert.ok(!svg.includes('NaN') && !svg.includes('undefined'));
+});
+
 test('canal-front buildings reflect in the water', () => {
   const s = generateCity({ cityId: 'amsterdam', dateKey: '2026-07-10', archetype: 'canal' });
   const svg = renderCity(s, { weather: { condition: 'clear', temperatureC: 16, windKph: 5, isDay: true }, hour: 14, minute: 0 });

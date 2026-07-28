@@ -389,7 +389,7 @@ export function generateCity(opts: GenerateOptions): Scene {
           floors: cat === 'station' ? 2.2 : 2.8,
           wall: cat === 'museum' ? '#e3d7be' : rng.pick(arch.walls),
           roof: cat === 'station' ? '#6e8794' : rng.pick(arch.roofs),
-          roofType: cat === 'station' ? 'mansard' : rng.chance(0.5) ? 'mansard' : 'gable',
+          roofType: cat === 'station' ? 'mansard' : rng.pick(['mansard', 'gable', 'hip']),
           ridgeAxis: rng.chance(0.5) ? 'x' : 'y',
           landmark: cat,
         });
@@ -472,7 +472,11 @@ export function generateCity(opts: GenerateOptions): Scene {
         (w * d > 1 ? 0 : rng.chance(0.3) ? 1 : 0);
       let wall = rng.pick(arch.walls);
       let roof = rng.pick(arch.roofs);
-      let roofType: BuildingItem['roofType'] = rng.chance(0.12) ? 'flat' : 'gable';
+      let roofType: BuildingItem['roofType'] = rng.chance(0.12)
+        ? 'flat'
+        : w === d && w > 1 && rng.chance(0.35)
+          ? 'hip'
+          : 'gable';
       let fancyGable = rng.chance(arch.fancyGableChance);
       let awning = rng.chance(0.08) ? rng.pick(['#c9524a', '#4a7fb5', '#d9a441']) : undefined;
 

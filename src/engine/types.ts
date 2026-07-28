@@ -72,7 +72,7 @@ export type UnlockId =
   | 'streetlights'
   | 'flags';
 
-export type RoofType = 'gable' | 'flat' | 'mansard';
+export type RoofType = 'gable' | 'flat' | 'mansard' | 'hip';
 export type Axis = 'x' | 'y';
 
 export interface BuildingItem {

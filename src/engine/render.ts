@@ -606,6 +606,41 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
     }
   }
 
+  /**
+   * Ambient-occlusion contact shadow: a thin dark strip hugging the ground
+   * where a wall meets the plate, so buildings read as planted rather than
+   * floating. Skipped on water-adjacent sides — the quay wall and canal
+   * reflection already ground the building there.
+   */
+  function drawGroundContact(x: number, y: number, w: number, d: number) {
+    const { left, right } = waterAdjacent(x, y, w, d);
+    const inset = 0.04;
+    const reach = 0.15;
+    const fillC = C('#10131a', 1);
+    if (!left) {
+      const p = pts(
+        [
+          [x - inset, y + d, 0],
+          [x + w + inset, y + d, 0],
+          [x + w + inset, y + d + reach, 0],
+          [x - inset, y + d + reach, 0],
+        ].map(([gx, gy, z]) => iso(gx, gy, z))
+      );
+      put(`<polygon points="${p}" fill="${fillC}" opacity="0.16"/>`);
+    }
+    if (!right) {
+      const p = pts(
+        [
+          [x + w, y - inset, 0],
+          [x + w, y + d + inset, 0],
+          [x + w + reach, y + d + inset, 0],
+          [x + w + reach, y - inset, 0],
+        ].map(([gx, gy, z]) => iso(gx, gy, z))
+      );
+      put(`<polygon points="${p}" fill="${fillC}" opacity="0.13"/>`);
+    }
+  }
+
   function wallsAndWindows(
     x: number,
     y: number,
@@ -730,6 +765,7 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
   function drawBuilding(b: BuildingItem) {
     const z1 = b.floors * FLOOR;
     drawReflection(b.x, b.y, b.w, b.d, z1, b.wall);
+    drawGroundContact(b.x, b.y, b.w, b.d);
     wallsAndWindows(b.x, b.y, b.w, b.d, z1, b.wall, b.floors, b.w >= 1 && b.d >= 1);
     const rh = 0.55 + 0.3 * Math.min(b.w, b.d);
     const z2 = z1 + rh;
@@ -869,6 +905,7 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
   function drawTower(t: TowerItem) {
     const { x, y, w, d, h } = t;
     drawReflection(x, y, w, d, h, t.wall);
+    drawGroundContact(x, y, w, d);
     wallsAndWindows(x, y, w, d, h, t.wall, Math.min(3, Math.floor(h / FLOOR)), false);
     // Ledge.
     face(
@@ -954,6 +991,7 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
     const visits = Math.max(0, l.visits);
     const detail = Math.min(4, 1 + visits);
     drawReflection(l.x, l.y, l.w, l.d, l.h, l.wall);
+    drawGroundContact(l.x, l.y, l.w, l.d);
     const labelP = iso(l.x + l.w / 2, l.y + l.d, 0.02);
     put(`<ellipse cx="${round1(labelP.x)}" cy="${round1(labelP.y)}" rx="${round1((l.w + l.d) * 13)}" ry="${round1((l.w + l.d) * 4.8)}" fill="#000" opacity="0.13"/>`);
     if (visits > 0) {

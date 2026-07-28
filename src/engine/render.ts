@@ -1258,10 +1258,222 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
       }
       const cx = l.x + l.w / 2;
       const cy = l.y + l.d / 2;
-      const mastBase = iso(cx, cy, z);
-      const mastTop = iso(cx, cy, z + 0.9);
-      put(`<line x1="${round1(mastBase.x)}" y1="${round1(mastBase.y)}" x2="${round1(mastTop.x)}" y2="${round1(mastTop.y)}" stroke="${C(l.roof, 1)}" stroke-width="1.8"/>`);
-      put(`<circle cx="${round1(mastTop.x)}" cy="${round1(mastTop.y)}" r="1.8" fill="${night ? '#ff6a55' : C(l.accent, 1)}"/>`);
+      if (l.crownStyle === 'sunburst') {
+        // Chrysler Building: a radiating fan of stainless-steel triangular
+        // vaults instead of a plain setback + mast.
+        const apex = iso(cx, cy, z + 0.85);
+        for (let i = 0; i < 7; i++) {
+          const ang = (i / 7) * Math.PI * 2;
+          const fx = cx + Math.cos(ang) * l.w * 0.16;
+          const fy = cy + Math.sin(ang) * l.d * 0.16;
+          const base = iso(fx, fy, z);
+          put(`<polygon points="${round1(base.x)},${round1(base.y)} ${round1(apex.x)},${round1(apex.y)} ${round1(base.x + 2.4)},${round1(base.y - 3.4)}" fill="${C(l.roof, i % 2 === 0 ? 1.15 : 0.9, true)}"/>`);
+        }
+        put(`<circle cx="${round1(apex.x)}" cy="${round1(apex.y)}" r="1.6" fill="${C(l.accent, 1)}"/>`);
+      } else {
+        const mastBase = iso(cx, cy, z);
+        const mastTop = iso(cx, cy, z + 0.9);
+        put(`<line x1="${round1(mastBase.x)}" y1="${round1(mastBase.y)}" x2="${round1(mastTop.x)}" y2="${round1(mastTop.y)}" stroke="${C(l.roof, 1)}" stroke-width="1.8"/>`);
+        put(`<circle cx="${round1(mastTop.x)}" cy="${round1(mastTop.y)}" r="1.8" fill="${night ? '#ff6a55' : C(l.accent, 1)}"/>`);
+      }
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'domedBasilica') {
+      // A single grand dome on a drum (St Paul's, Sacré-Cœur, Panthéon),
+      // optionally with small subsidiary domes around it (quincunx layout).
+      const bodyH = l.h * 0.42;
+      boxFaces(l.x, l.y, l.w, l.d, 0, bodyH, l.wall);
+      const cols = Math.max(3, Math.round(l.w * 1.5));
+      for (let i = 0; i < cols; i++) {
+        const x0 = l.x + ((i + 0.5) * l.w) / cols;
+        face(
+          [
+            [x0 - 0.035, l.y + l.d + 0.01, bodyH * 0.85],
+            [x0 + 0.035, l.y + l.d + 0.01, bodyH * 0.85],
+            [x0 + 0.035, l.y + l.d + 0.01, 0.1],
+            [x0 - 0.035, l.y + l.d + 0.01, 0.1],
+          ],
+          C(l.wall, 1.1)
+        );
+      }
+      const cx = l.x + l.w / 2;
+      const cy = l.y + l.d / 2;
+      const drumH = bodyH + l.h * 0.12;
+      boxFaces(cx - l.w * 0.28, cy - l.d * 0.28, l.w * 0.56, l.d * 0.56, bodyH, drumH, l.wall);
+      const domeC = iso(cx, cy, drumH + l.h * 0.02);
+      const domeR = l.w * 16;
+      put(`<ellipse cx="${round1(domeC.x)}" cy="${round1(domeC.y)}" rx="${round1(domeR)}" ry="${round1(domeR * 0.6)}" fill="${C(l.roof, 1, true)}"/>`);
+      put(`<path d="M ${round1(domeC.x - domeR)} ${round1(domeC.y)} Q ${round1(domeC.x)} ${round1(domeC.y - l.h * 7)} ${round1(domeC.x + domeR)} ${round1(domeC.y)}" fill="${C(l.roof, 1.1, true)}"/>`);
+      const lanternTop = iso(cx, cy, drumH + l.h * 0.32);
+      put(`<circle cx="${round1(lanternTop.x)}" cy="${round1(lanternTop.y)}" r="2.2" fill="${C(l.accent, 1)}"/>`);
+      const subCount = Math.min(4, l.domeCount ?? 0);
+      for (let i = 0; i < subCount; i++) {
+        const ang = (i / subCount) * Math.PI * 2;
+        const sx = cx + Math.cos(ang) * l.w * 0.3;
+        const sy = cy + Math.sin(ang) * l.d * 0.3;
+        boxFaces(sx - 0.12, sy - 0.12, 0.24, 0.24, bodyH, bodyH + 0.2, l.wall);
+        const sc = iso(sx, sy, bodyH + 0.22);
+        put(`<ellipse cx="${round1(sc.x)}" cy="${round1(sc.y)}" rx="5" ry="3" fill="${C(l.roof, 1, true)}"/>`);
+      }
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'onionDomeCluster') {
+      // Russian Orthodox silhouette (Alexander Nevsky, Uspenski): one large
+      // bulbous onion dome plus several smaller flanking ones.
+      const bodyH = l.h * 0.42;
+      boxFaces(l.x, l.y, l.w, l.d, 0, bodyH, l.wall);
+      const drawOnion = (cx: number, cy: number, scale: number, baseZ: number) => {
+        const bulbR = l.w * 10 * scale;
+        const bulbH = l.h * 0.22 * scale;
+        const c = iso(cx, cy, baseZ + bulbH * 0.5);
+        put(`<ellipse cx="${round1(c.x)}" cy="${round1(c.y)}" rx="${round1(bulbR)}" ry="${round1(bulbR * 1.15)}" fill="${C(l.roof, 1, true)}"/>`);
+        const tip = iso(cx, cy, baseZ + bulbH * 1.5);
+        const base = iso(cx, cy, baseZ + bulbH * 0.75);
+        put(`<path d="M ${round1(base.x - bulbR * 0.5)} ${round1(base.y)} Q ${round1(tip.x)} ${round1(tip.y)} ${round1(base.x + bulbR * 0.5)} ${round1(base.y)} Z" fill="${C(l.roof, 1.1, true)}"/>`);
+        put(`<circle cx="${round1(tip.x)}" cy="${round1(tip.y) - 1}" r="1.4" fill="${C(l.accent, 1)}"/>`);
+      };
+      const cx = l.x + l.w / 2;
+      const cy = l.y + l.d / 2;
+      drawOnion(cx, cy, 1.3, bodyH);
+      const domeN = Math.min(4, l.domeCount ?? 4);
+      for (let i = 0; i < domeN; i++) {
+        const ang = (i / domeN) * Math.PI * 2 + Math.PI / 4;
+        const sx = cx + Math.cos(ang) * l.w * 0.32;
+        const sy = cy + Math.sin(ang) * l.d * 0.32;
+        boxFaces(sx - 0.1, sy - 0.1, 0.2, 0.2, 0, bodyH * 0.7, l.wall);
+        drawOnion(sx, sy, 0.6, bodyH * 0.7);
+      }
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'standingFigure') {
+      // A robed figure on a pedestal (Statue of Liberty, hilltop Christ
+      // statues): tapered body, raised arm, small head — not a building.
+      const pedH = l.h * 0.35;
+      boxFaces(l.x + l.w * 0.2, l.y + l.d * 0.2, l.w * 0.6, l.d * 0.6, 0, pedH, l.wall);
+      const cx = l.x + l.w / 2;
+      const cy = l.y + l.d / 2;
+      const figH = l.h - pedH;
+      const bw = l.w * 0.32;
+      const topW = l.w * 0.16;
+      face(
+        [
+          [cx - bw / 2, cy + bw / 2, pedH],
+          [cx + bw / 2, cy + bw / 2, pedH],
+          [cx + topW / 2, cy + topW / 2, pedH + figH * 0.85],
+          [cx - topW / 2, cy + topW / 2, pedH + figH * 0.85],
+        ],
+        C(l.accent, 0.92, true)
+      );
+      face(
+        [
+          [cx + bw / 2, cy - bw / 2, pedH],
+          [cx + bw / 2, cy + bw / 2, pedH],
+          [cx + topW / 2, cy + topW / 2, pedH + figH * 0.85],
+          [cx + topW / 2, cy - topW / 2, pedH + figH * 0.85],
+        ],
+        C(l.accent, 0.7, true)
+      );
+      const headC = iso(cx, cy, pedH + figH * 0.92);
+      put(`<circle cx="${round1(headC.x)}" cy="${round1(headC.y)}" r="2.6" fill="${C(l.accent, 1)}"/>`);
+      const armBase = iso(cx + topW * 0.6, cy, pedH + figH * 0.7);
+      const armTop = iso(cx + topW * 1.4, cy, pedH + figH * 1.05);
+      put(`<line x1="${round1(armBase.x)}" y1="${round1(armBase.y)}" x2="${round1(armTop.x)}" y2="${round1(armTop.y)}" stroke="${C(l.accent, 0.9)}" stroke-width="1.6"/>`);
+      put(`<circle cx="${round1(armTop.x)}" cy="${round1(armTop.y) - 1}" r="1.6" fill="${night ? '#ffd98a' : C(l.wall, 1)}"/>`);
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'steelArchBridge') {
+      // Sydney Harbour Bridge: one massive parabolic steel through-arch,
+      // not suspension towers/cables.
+      boxFaces(l.x, l.y + l.d * 0.42, l.w, l.d * 0.16, 0.04, 0.22, l.wall);
+      const a = iso(l.x + l.w * 0.06, l.y + l.d * 0.5, 0.22);
+      const b = iso(l.x + l.w * 0.94, l.y + l.d * 0.5, 0.22);
+      const apex = iso(l.x + l.w * 0.5, l.y + l.d * 0.5, l.h);
+      put(`<path d="M ${round1(a.x)} ${round1(a.y)} Q ${round1(apex.x)} ${round1(apex.y)} ${round1(b.x)} ${round1(b.y)}" stroke="${C(l.accent, 1)}" stroke-width="3" fill="none"/>`);
+      for (let i = 1; i < 6; i++) {
+        const t = i / 6;
+        const gx = l.x + l.w * (0.06 + 0.88 * t);
+        const archZ = (1 - t) ** 2 * 0.22 + 2 * t * (1 - t) * l.h + t ** 2 * 0.22;
+        const top = iso(gx, l.y + l.d * 0.5, archZ);
+        const bottom = iso(gx, l.y + l.d * 0.5, 0.22);
+        put(`<line x1="${round1(top.x)}" y1="${round1(top.y)}" x2="${round1(bottom.x)}" y2="${round1(bottom.y)}" stroke="${C(l.accent, 0.85)}" stroke-width="1.3"/>`);
+      }
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'wedgeTower') {
+      // Flatiron Building: a triangular-footprint prism narrowing to a
+      // knife-edge prow, not a rectangular box.
+      const z1 = l.h;
+      const apexX = l.x;
+      const apexY = l.y + l.d / 2;
+      const backLX = l.x + l.w;
+      const backLY = l.y;
+      const backRX = l.x + l.w;
+      const backRY = l.y + l.d;
+      face(
+        [
+          [apexX, apexY, z1],
+          [backLX, backLY, z1],
+          [backRX, backRY, z1],
+        ],
+        C(l.wall, 1, true)
+      );
+      face(
+        [
+          [apexX, apexY, z1],
+          [backLX, backLY, z1],
+          [backLX, backLY, 0],
+          [apexX, apexY, 0],
+        ],
+        C(l.wall, 0.85)
+      );
+      face(
+        [
+          [apexX, apexY, z1],
+          [backRX, backRY, z1],
+          [backRX, backRY, 0],
+          [apexX, apexY, 0],
+        ],
+        C(l.wall, 0.68)
+      );
+      const p1 = iso(apexX, apexY, z1);
+      const p2 = iso(backLX, backLY, z1);
+      const p3 = iso(backRX, backRY, z1);
+      put(`<line x1="${round1(p1.x)}" y1="${round1(p1.y)}" x2="${round1(p2.x)}" y2="${round1(p2.y)}" stroke="${C(l.accent, 1)}" stroke-width="1"/>`);
+      put(`<line x1="${round1(p1.x)}" y1="${round1(p1.y)}" x2="${round1(p3.x)}" y2="${round1(p3.y)}" stroke="${C(l.accent, 1)}" stroke-width="1"/>`);
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'crystalFacade') {
+      // Harpa: a faceted honeycomb glass skin — scattered irregular glints
+      // across both visible faces rather than a uniform curtain wall.
+      const bodyH = l.h * 0.7;
+      boxFaces(l.x, l.y, l.w, l.d, 0, bodyH, l.wall);
+      const facetsFace = (along: 'x' | 'y') => {
+        const span = along === 'x' ? l.w : l.d;
+        const n = Math.max(4, Math.round(span * 3));
+        for (let i = 0; i < n; i++) {
+          const t = (i + 0.5) / n;
+          const zc = rng.range(0.15, Math.max(0.2, bodyH - 0.1));
+          const gx = along === 'x' ? l.x + t * l.w : l.x + l.w;
+          const gy = along === 'x' ? l.y + l.d : l.y + t * l.d;
+          const p = iso(gx, gy, zc);
+          const tone = rng.chance(0.5) ? 1.2 : 0.7;
+          put(`<polygon points="${round1(p.x - 3)},${round1(p.y - 2)} ${round1(p.x + 3)},${round1(p.y - 3)} ${round1(p.x + 2)},${round1(p.y + 3)} ${round1(p.x - 2)},${round1(p.y + 2)}" fill="${C(l.accent, tone)}" opacity="0.55"/>`);
+        }
+      };
+      facetsFace('x');
+      facetsFace('y');
       drawLandmarkSignature();
       return;
     }

@@ -62,9 +62,16 @@ screen, previews, and the widget.*
 | **Downtown grid** | Melbourne, Santiago, New York, Tokyo |
 | **Alpine village** | Innsbruck |
 
-Each built-in city has named landmarks in `src/engine/landmarks.ts`. The
-minimum set now includes Reykjavík, Akureyri, Oslo, Trondheim, Melbourne,
-Santiago, Amsterdam, The Hague, London, Zürich, Tallinn, and Helsinki.
+Every built-in city has named, researched landmarks in
+`src/engine/landmarks.ts` (~95 across all 23 cities) — real colors, heights,
+and silhouette-specific rendering, not palette-swapped boxes. The Eiffel
+Tower and Tokyo Tower are open lattice towers on splayed legs, the Empire
+State Building and Chrysler Building are tiered Art-Deco setbacks with
+different crowns, St Paul's/Sacré-Cœur/the Panthéon get real domes, the
+Statue of Liberty and Cristo Rei are standing figures on a pedestal, and the
+Sydney Harbour Bridge is a steel through-arch rather than a suspension
+bridge. See `docs/CITY_VISUAL_RESEARCH.md` for the sourced research behind
+each one.
 
 ## Run it
 

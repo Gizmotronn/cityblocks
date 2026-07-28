@@ -123,7 +123,13 @@ export type CityLandmarkVariant =
   | 'bridge'
   | 'latticeTower'
   | 'stepped'
-  | 'archBridge';
+  | 'archBridge'
+  | 'domedBasilica'
+  | 'onionDomeCluster'
+  | 'standingFigure'
+  | 'steelArchBridge'
+  | 'wedgeTower'
+  | 'crystalFacade';
 
 export interface CityLandmarkItem {
   kind: 'cityLandmark';
@@ -142,6 +148,10 @@ export interface CityLandmarkItem {
   visits: number;
   /** Only clock towers (Big Ben, Westerkerk...) get a clock face on a 'tower' variant. */
   hasClock?: boolean;
+  /** 'stepped' variant crown: plain setback + mast (Empire State) vs. radiating sunburst (Chrysler). */
+  crownStyle?: 'mast' | 'sunburst';
+  /** 'onionDomeCluster' variant: how many small domes flank the central one (Nevsky ~4, Uspenski ~12). */
+  domeCount?: number;
 }
 
 export interface TreeItem {

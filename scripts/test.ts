@@ -11,6 +11,7 @@ import { landmarkVisitsForCheckIns, landmarksForCity } from '../src/engine/landm
 import { placeVisitsForCheckIns } from '../src/engine/places';
 import { visualProfileForCity } from '../src/engine/cityProfiles';
 import { haversineKm, nearestCity, SAME_CITY_RADIUS_KM } from '../src/engine/geolocate';
+import type { CityLandmarkVariant } from '../src/engine/types';
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -245,6 +246,78 @@ test('hip roofs render as plausible svg for all footprints/heights', () => {
   const svg = renderCity(scene, { weather: { condition: 'clear', temperatureC: 18, windKph: 5, isDay: true }, hour: 12, minute: 0 });
   assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'));
   assert.ok(!svg.includes('NaN') && !svg.includes('undefined'));
+});
+
+test('every built-in landmark, forced to appear, renders valid bounded geometry', () => {
+  for (const city of GAZETTEER) {
+    const landmarks = landmarksForCity(city.id);
+    if (landmarks.length === 0) continue;
+    // Heavily-visited so the weighted selection in generateCity surfaces all of them.
+    const cityLandmarkVisits = landmarks.map((l) => ({ id: l.id, visits: 20 }));
+    const scene = generateCity({
+      cityId: city.id,
+      dateKey: '2026-07-10',
+      archetype: city.archetype,
+      cityLandmarkVisits,
+      size: 16,
+    });
+    const svg = renderCity(scene, { weather: { condition: 'clear', temperatureC: 16, windKph: 5, isDay: true }, hour: 12, minute: 0 });
+    assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'), city.id);
+    assert.ok(!svg.includes('NaN') && !svg.includes('undefined'), `${city.id} has NaN/undefined`);
+    for (const it of scene.items) {
+      if (it.kind !== 'cityLandmark') continue;
+      assert.ok(
+        it.x >= 0 && it.y >= 0 && it.x + it.w <= scene.size && it.y + it.d <= scene.size,
+        `${city.id}: landmark ${it.name} out of bounds (${it.x},${it.y},${it.w},${it.d}) on a ${scene.size}x${scene.size} grid`
+      );
+    }
+  }
+});
+
+test('new landmark shape variants all render as plausible svg', () => {
+  const variants: Array<CityLandmarkVariant> = [
+    'domedBasilica',
+    'onionDomeCluster',
+    'standingFigure',
+    'steelArchBridge',
+    'wedgeTower',
+    'crystalFacade',
+  ];
+  for (const variant of variants) {
+    const scene = {
+      size: 8,
+      cells: Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => 'cobble' as const)),
+      items: [
+        {
+          kind: 'cityLandmark' as const,
+          id: `test-${variant}`,
+          name: `Test ${variant}`,
+          variant,
+          x: 2,
+          y: 2,
+          w: 3,
+          d: 2,
+          h: 6,
+          wall: '#d3b891',
+          roof: '#8a5a4a',
+          accent: '#b5443c',
+          visits: 2,
+          domeCount: 4,
+        },
+      ],
+      archetype: 'grid' as const,
+      seed: hashString(`variant-${variant}`),
+    };
+    for (const [hour, isDay] of [[12, true], [22, false]] as const) {
+      const svg = renderCity(scene, {
+        weather: { condition: 'clear', temperatureC: 16, windKph: 5, isDay },
+        hour,
+        minute: 0,
+      });
+      assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'), variant);
+      assert.ok(!svg.includes('NaN') && !svg.includes('undefined'), `${variant} has NaN/undefined`);
+    }
+  }
 });
 
 test('canal-front buildings reflect in the water', () => {

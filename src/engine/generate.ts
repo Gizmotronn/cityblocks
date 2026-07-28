@@ -286,6 +286,8 @@ export function generateCity(opts: GenerateOptions): Scene {
       accent: landmark.accent,
       visits,
       hasClock: landmark.hasClock ?? false,
+      crownStyle: landmark.crownStyle,
+      domeCount: landmark.domeCount,
     });
   }
 

@@ -680,3 +680,58 @@ The tickets split the remaining research by city family:
 
 For each city, capture at least three visual facts that can become generator
 parameters and at least one orientation rule that changes composition.
+
+## Landmark Silhouette Pass (2026-07-28)
+
+The five passes above were re-run with a much narrower brief: for each city's
+real landmarks, get the actual wall/roof/accent colors, height/footprint
+category, and 2-3 "must-have" silhouette details needed to tell it apart from
+a generic building — the thing `landmarks.ts` was mostly not doing yet (every
+"tower"-variant landmark, including the Eiffel Tower, was rendering as the
+same walled clock tower). Full per-landmark writeups (sources included) live
+in the session transcript; `src/engine/landmarks.ts` is the actionable output
+— every entry's colors and dimensions trace back to that research.
+
+### New render variants added
+
+Six new `CityLandmarkVariant` shapes were implemented in `render.ts`, chosen
+because each is reused by multiple researched landmarks (highest leverage
+per unit of render code):
+
+| Variant | Used for |
+|---|---|
+| `domedBasilica` | St Paul's, Sacré-Cœur, Panthéon, Palais Garnier, Helsinki Cathedral, Royal Exhibition Building (Melbourne), Santa Maria della Salute, St Mark's Basilica, Kurhaus |
+| `onionDomeCluster` | Alexander Nevsky Cathedral, Uspenski Cathedral |
+| `standingFigure` | Statue of Liberty, Cristo Rei, Little Mermaid, Cerro San Cristóbal |
+| `steelArchBridge` | Sydney Harbour Bridge |
+| `wedgeTower` | Flatiron Building |
+| `crystalFacade` | Harpa |
+
+Two existing variants gained parameters rather than new shapes: `stepped`
+took a `crownStyle: 'mast' | 'sunburst'` field (Empire State vs. Chrysler
+Building), and `tower`/`onionDomeCluster` take `hasClock`/`domeCount` so data
+drives the shape instead of every instance looking identical.
+
+### Deliberately not implemented
+
+The research proposed ~20 more bespoke shapes (a torii gate, a ski-jump ramp,
+an observation wheel, a giant onion-domed rock church, an "inside-out" frame
+for Centre Pompidou, a wave-roofed library, etc.) that each fit exactly one
+landmark. Building real geometry for a shape used once has a much worse
+effort-to-recognizability ratio than the six above, so those landmarks were
+still added to `landmarks.ts` with correct colors/height/footprint on the
+*closest existing variant* rather than skipped — e.g. Meiji Shrine and
+Temppeliaukio Church use `monument`/`observatory` as an approximation. A few
+landmarks were left out entirely because no existing variant gets meaningfully
+closer than a plain box would (Shibuya Crossing's video-screen facades, the
+London Eye's wheel, Holmenkollen/Bergisel ski jumps) — adding those would cost
+render code without paying off in recognizability at this diorama scale.
+
+### Coverage
+
+`landmarksForCity()` grew from 48 to ~95 entries across all 23 gazetteer
+cities. Filler/ordinary-building typology (materials, roof color, window
+rhythm per city) was researched too but not re-implemented this pass — the
+existing `archetypes.ts` (5 broad styles) and `cityProfiles.ts` architecture
+modules already cover most of it structurally; deepening those further is a
+separate, lower-urgency pass from making landmarks recognizable.

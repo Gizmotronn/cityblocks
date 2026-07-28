@@ -119,7 +119,9 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
   }
   put(
     `<defs><filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>` +
-      `<filter id="soft2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter></defs>`
+      `<filter id="soft2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>` +
+      `<linearGradient id="reflGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
+      `<mask id="reflFade" maskContentUnits="objectBoundingBox"><rect x="0" y="0" width="1" height="1" fill="url(#reflGrad)"/></mask></defs>`
   );
 
   // --- background --------------------------------------------------------
@@ -556,6 +558,54 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
     }
   }
 
+  /** Does this footprint have a water cell directly across its front-left and/or front-right face? */
+  function waterAdjacent(x: number, y: number, w: number, d: number): { left: boolean; right: boolean } {
+    let left = false;
+    let right = false;
+    const edgeY = Math.floor(y + d);
+    const edgeX = Math.floor(x + w);
+    for (let cx = Math.floor(x); cx < Math.ceil(x + w); cx++) if (isWater(cx, edgeY)) left = true;
+    for (let cy = Math.floor(y); cy < Math.ceil(y + d); cy++) if (isWater(edgeX, cy)) right = true;
+    return { left, right };
+  }
+
+  /**
+   * Canal reflection: mirrors the wall silhouette through the water plane
+   * (z = -WD) using the same iso() projection, so it lines up with the real
+   * building. Faded and water-tinted, plus a few soft glowing smears for lit
+   * windows at night — a cheap stand-in for crisp mirrored windows that
+   * reads better at this scale (Amsterdam/Venice canals at dusk).
+   */
+  function drawReflection(x: number, y: number, w: number, d: number, z1: number, wall: string) {
+    const { left, right } = waterAdjacent(x, y, w, d);
+    if (!left && !right) return;
+    const mirrorPts = (corners: Array<[number, number, number]>) =>
+      pts(corners.map(([gx, gy, z]) => iso(gx, gy, -2 * WD - z)));
+    if (left) {
+      const fill = mix(C(wall, 0.9), arch.water, 0.55);
+      put(`<polygon points="${mirrorPts([[x, y + d, z1], [x + w, y + d, z1], [x + w, y + d, 0], [x, y + d, 0]])}" fill="${fill}" opacity="0.42" mask="url(#reflFade)"/>`);
+      if (night) drawReflectedGlow(x, y + d, w, z1, 'x');
+    }
+    if (right) {
+      const fill = mix(C(wall, 0.73), arch.water, 0.55);
+      put(`<polygon points="${mirrorPts([[x + w, y, z1], [x + w, y + d, z1], [x + w, y + d, 0], [x + w, y, 0]])}" fill="${fill}" opacity="0.36" mask="url(#reflFade)"/>`);
+      if (night) drawReflectedGlow(x + w, y, d, z1, 'y');
+    }
+  }
+
+  function drawReflectedGlow(gx: number, gy: number, span: number, z1: number, along: 'x' | 'y') {
+    const n = Math.max(1, Math.round(span * 1.5));
+    for (let i = 0; i < n; i++) {
+      if (!rng.chance(0.55)) continue;
+      const t = (i + 0.5) / n;
+      const zc = rng.range(0.15, Math.max(0.2, z1 * 0.7));
+      const gx2 = along === 'x' ? gx + t * span : gx;
+      const gy2 = along === 'y' ? gy + t * span : gy;
+      const p = iso(gx2, gy2, -2 * WD - zc);
+      put(`<ellipse cx="${round1(p.x)}" cy="${round1(p.y)}" rx="4" ry="6.6" fill="${WINDOW_LIT}" opacity="${round1(rng.range(0.22, 0.45))}" filter="url(#soft)"/>`);
+    }
+  }
+
   function wallsAndWindows(
     x: number,
     y: number,
@@ -679,6 +729,7 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
 
   function drawBuilding(b: BuildingItem) {
     const z1 = b.floors * FLOOR;
+    drawReflection(b.x, b.y, b.w, b.d, z1, b.wall);
     wallsAndWindows(b.x, b.y, b.w, b.d, z1, b.wall, b.floors, b.w >= 1 && b.d >= 1);
     const rh = 0.55 + 0.3 * Math.min(b.w, b.d);
     const z2 = z1 + rh;
@@ -817,6 +868,7 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
 
   function drawTower(t: TowerItem) {
     const { x, y, w, d, h } = t;
+    drawReflection(x, y, w, d, h, t.wall);
     wallsAndWindows(x, y, w, d, h, t.wall, Math.min(3, Math.floor(h / FLOOR)), false);
     // Ledge.
     face(
@@ -901,6 +953,7 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
   function drawCityLandmark(l: CityLandmarkItem) {
     const visits = Math.max(0, l.visits);
     const detail = Math.min(4, 1 + visits);
+    drawReflection(l.x, l.y, l.w, l.d, l.h, l.wall);
     const labelP = iso(l.x + l.w / 2, l.y + l.d, 0.02);
     put(`<ellipse cx="${round1(labelP.x)}" cy="${round1(labelP.y)}" rx="${round1((l.w + l.d) * 13)}" ry="${round1((l.w + l.d) * 4.8)}" fill="#000" opacity="0.13"/>`);
     if (visits > 0) {

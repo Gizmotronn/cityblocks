@@ -209,6 +209,12 @@ test('cast shadows: present in clear daylight, absent at night and under overcas
   assert.ok(!overcastDay.includes('fill="#12151c"'), 'expected no shadow polygons under overcast');
 });
 
+test('canal-front buildings reflect in the water', () => {
+  const s = generateCity({ cityId: 'amsterdam', dateKey: '2026-07-10', archetype: 'canal' });
+  const svg = renderCity(s, { weather: { condition: 'clear', temperatureC: 16, windKph: 5, isDay: true }, hour: 14, minute: 0 });
+  assert.ok(svg.includes('mask="url(#reflFade)"'), 'expected at least one canal-front reflection');
+});
+
 test('sunShadow: longer near sunrise/sunset than solar noon, null at night', () => {
   const dawn = sunShadow(6, 30)!;
   const noon = sunShadow(13, 0)!;

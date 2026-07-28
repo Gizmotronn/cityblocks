@@ -37,6 +37,10 @@ screen, previews, and the widget.*
   user taps Search, not as autocomplete, and stores the selected place
   metadata so the engine can generate a custom miniature for that exact
   place.
+- **Finds your city for you.** "📍 Use my location" on the Cities tab asks
+  for one-time location access, matches you to the nearest built-in city if
+  you're close enough, or reverse-geocodes your town/city name so you can
+  found it in one tap.
 - **Rewards for stretching.** XP pays out most for *new* kinds of places
   and *new* cities. Levels unlock plate decorations (blossom trees, boats,
   a fountain, flags, a hot-air balloon). Streaks and badges track the habit.
@@ -163,8 +167,8 @@ Design choices worth knowing:
 ## Roadmap
 
 - [ ] Android Glance widget (pipeline ready, consumer missing)
-- [ ] Check-in place autocomplete (Foursquare/OSM) + auto-detect city from
-      location
+- [ ] Check-in place autocomplete (Foursquare/OSM)
+- [x] Auto-detect city from location — "📍 Use my location" on the Cities tab
 - [ ] Time-lapse: replay your city growing check-in by check-in
 - [ ] Claude-written daily recommendation copy & trip digests
 - [ ] Shareable plate cards (already just an SVG → PNG away)

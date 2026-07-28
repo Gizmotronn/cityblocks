@@ -10,6 +10,7 @@ import { GAZETTEER } from '../src/engine/gazetteer';
 import { landmarkVisitsForCheckIns, landmarksForCity } from '../src/engine/landmarks';
 import { placeVisitsForCheckIns } from '../src/engine/places';
 import { visualProfileForCity } from '../src/engine/cityProfiles';
+import { haversineKm, nearestCity, SAME_CITY_RADIUS_KM } from '../src/engine/geolocate';
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -246,6 +247,26 @@ test('recommendations: comfort + stretch, goal when goals set', () => {
 
 test('dateKey format', () => {
   assert.match(dateKey(new Date(2026, 0, 5)), /^2026-01-05$/);
+});
+
+test('haversineKm: zero for identical points, symmetric', () => {
+  assert.equal(haversineKm(52.37, 4.9, 52.37, 4.9), 0);
+  const ab = haversineKm(52.3676, 4.9041, 51.5074, -0.1278);
+  const ba = haversineKm(51.5074, -0.1278, 52.3676, 4.9041);
+  assert.ok(Math.abs(ab - ba) < 1e-9);
+  assert.ok(ab > 350 && ab < 370, `Amsterdam-London should be ~358km, got ${ab}`);
+});
+
+test('nearestCity finds Amsterdam near central Amsterdam, within same-city radius', () => {
+  const { city, distanceKm } = nearestCity(52.3702, 4.8952);
+  assert.equal(city.id, 'amsterdam');
+  assert.ok(distanceKm < SAME_CITY_RADIUS_KM);
+});
+
+test('nearestCity falls back to closest known city when far from all of them', () => {
+  const { city, distanceKm } = nearestCity(0, 0);
+  assert.ok(distanceKm > SAME_CITY_RADIUS_KM);
+  assert.ok(GAZETTEER.some((c) => c.id === city.id));
 });
 
 console.log(`\n${passed} tests passed`);

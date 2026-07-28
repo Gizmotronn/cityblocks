@@ -9,9 +9,11 @@ import {
 } from 'react-native';
 import { ARCHETYPES } from '../../engine/archetypes';
 import { GAZETTEER } from '../../engine/gazetteer';
+import { nearestCity, reverseGeocodeCity, SAME_CITY_RADIUS_KM } from '../../engine/geolocate';
 import type { ArchetypeId } from '../../engine/types';
 import CityDiorama from '../components/CityDiorama';
 import { Button, Card, Chip, SectionTitle } from '../components/ui';
+import { getDeviceLocation, LocationError } from '../location';
 import { useStore } from '../store';
 import { useTheme, type Theme } from '../theme';
 
@@ -22,6 +24,8 @@ export default function CitiesScreen() {
   const [name, setName] = useState('');
   const [archetype, setArchetype] = useState<ArchetypeId>('canal');
   const [twin, setTwin] = useState<string | undefined>(undefined);
+  const [locating, setLocating] = useState(false);
+  const [locateMessage, setLocateMessage] = useState<{ text: string; tone: 'ok' | 'info' | 'error' } | null>(null);
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
@@ -31,6 +35,36 @@ export default function CitiesScreen() {
     setName('');
   };
 
+  const useMyLocation = async () => {
+    if (locating) return;
+    setLocating(true);
+    setLocateMessage(null);
+    try {
+      const { lat, lon } = await getDeviceLocation();
+      const { city, distanceKm } = nearestCity(lat, lon);
+      if (distanceKm < SAME_CITY_RADIUS_KM) {
+        store.selectCity(city.id);
+        setLocateMessage({ text: `You're near ${city.name} — switched to it.`, tone: 'ok' });
+      } else {
+        const found = await reverseGeocodeCity(lat, lon).catch(() => undefined);
+        if (found) {
+          setName(found.name);
+          setLocateMessage({
+            text: `You're near ${found.name} — not in your collection yet. Found it below to grow it.`,
+            tone: 'info',
+          });
+        } else {
+          setLocateMessage({ text: "Couldn't identify a nearby city. You can still found one below.", tone: 'info' });
+        }
+      }
+    } catch (err) {
+      const msg = err instanceof LocationError ? err.message : 'Could not get your location.';
+      setLocateMessage({ text: msg, tone: 'error' });
+    } finally {
+      setLocating(false);
+    }
+  };
+
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
       <Text style={styles.title}>Cities</Text>
@@ -38,6 +72,24 @@ export default function CitiesScreen() {
         Pick a city to grow, or invent one of your own. Each keeps its own plate, check-ins and
         weather.
       </Text>
+
+      <Pressable
+        onPress={useMyLocation}
+        disabled={locating}
+        style={[styles.locateButton, locating && { opacity: 0.6 }]}
+      >
+        <Text style={styles.locateButtonText}>{locating ? 'Locating…' : '📍 Use my location'}</Text>
+      </Pressable>
+      {locateMessage && (
+        <Text
+          style={[
+            styles.locateMessage,
+            locateMessage.tone === 'error' && { color: theme.accent },
+          ]}
+        >
+          {locateMessage.text}
+        </Text>
+      )}
 
       <SectionTitle>Your collection</SectionTitle>
       {store.cities.map((c) => {
@@ -120,6 +172,18 @@ function makeStyles(theme: Theme) {
     scroll: { padding: 16, paddingBottom: 40 },
     title: { fontSize: 30, fontWeight: '800', color: theme.ink, marginTop: 6 },
     caption: { color: theme.sub, marginTop: 3 },
+    locateButton: {
+      alignSelf: 'flex-start',
+      backgroundColor: theme.card,
+      borderWidth: 1,
+      borderColor: theme.faint,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      marginTop: 14,
+    },
+    locateButtonText: { color: theme.ink, fontWeight: '700', fontSize: 13 },
+    locateMessage: { color: theme.sub, fontSize: 12.5, marginTop: 8, lineHeight: 17 },
     cityRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
     cityName: { fontWeight: '700', fontSize: 16, color: theme.ink },
     citySub: { color: theme.sub, marginTop: 2, fontSize: 13 },

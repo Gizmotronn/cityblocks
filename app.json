@@ -29,7 +29,13 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "CityBlocks uses your location to suggest which city to grow."
+        }
+      ]
     ]
   }
 }

@@ -7,7 +7,7 @@ landmarks, and orientation rules.
 
 ## Profile Shape
 
-Each city profile should eventually map into renderer/generator data with this
+Each city profile maps into the independent Blender scene builder with this
 shape:
 
 - `surfaces`: paving, road, curb, quay, plaza, bridge, tactile paving, rail.
@@ -291,7 +291,9 @@ landmarks.
 
 ## Preview QA Notes
 
-Generated with `npm run demo` and captured with `node scripts/shoot.mjs`.
+The current previews are built with `npm run demo` from the checked-in Blender
+renders in `assets/cities/`. The source scenes and build script live in
+`assets/cities/*.blend` and `scripts/blender/build_city_assets.py`.
 
 ### 2026-07-12 Profile Slice
 
@@ -727,11 +729,30 @@ closer than a plain box would (Shibuya Crossing's video-screen facades, the
 London Eye's wheel, Holmenkollen/Bergisel ski jumps) — adding those would cost
 render code without paying off in recognizability at this diorama scale.
 
-### Coverage
+### Requested-city expansion (2026-07-28)
 
-`landmarksForCity()` grew from 48 to ~95 entries across all 23 gazetteer
-cities. Filler/ordinary-building typology (materials, roof color, window
-rhythm per city) was researched too but not re-implemented this pass — the
-existing `archetypes.ts` (5 broad styles) and `cityProfiles.ts` architecture
-modules already cover most of it structurally; deepening those further is a
-separate, lower-urgency pass from making landmarks recognizable.
+The follow-up pass adds 12 named landmarks each for Melbourne, Tallinn,
+Zürich, Basel, Reykjavík/Keflavík, Geneva, Santiago, London, San Francisco,
+New York, Amsterdam, Oslo, and Berlin: 156 records total. The additions are
+weighted toward the visual anchors people actually recognize in a small
+diorama: bridges, towers, domes, transit halls, arenas, civic buildings,
+markets, memorials, and skyline silhouettes. Keflavík is represented inside
+the Reykjavík collection as the airport/Blue Lagoon satellite landmarks so the
+two-city travel corridor remains one coherent plate.
+
+The selection was checked against destination-owner sources including
+[Visit Melbourne](https://www.visitmelbourne.com/Regions/Melbourne/See-and-do/Art-and-culture/Architecture-and-design/Quirky-buildings),
+[Visit Tallinn](https://www.visittallinn.ee/eng/visitor/see-do/),
+[Switzerland Tourism on Basel](https://www.myswitzerland.com/en-gb/destinations/basel/),
+[Geneva Tourism](https://www.geneve.com/en/see-do/attractions),
+[SF Travel](https://www.sftravel.com/things-to-do/attractions), and
+[visitBerlin](https://www.visitberlin.de/en/berlins-top-10-attractions),
+alongside the existing city research above. Every record is assigned a
+specialized silhouette variant and concrete wall/roof/accent palette; the
+renderer then adds façade rhythm, domes, spires, cables, arches, glazing,
+windows, and visit-driven detail.
+
+`landmarksForCity()` now returns 156 entries for this requested-city set. The
+remaining built-in cities retain their earlier researched coverage; ordinary
+building typology (materials, roof color, window rhythm per city) continues
+to come from `archetypes.ts` and `cityProfiles.ts`.

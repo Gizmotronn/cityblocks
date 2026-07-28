@@ -43,5 +43,9 @@ yarn-error.*
 # rendered previews / app screenshots
 /out
 
+# Blender/Python build artifacts
+*.blend1
+__pycache__/
+
 # local make runtime files
 /.make

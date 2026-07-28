@@ -1,9 +1,8 @@
 /**
  * Deterministic seeded randomness.
  *
- * Every visual in CityBlocks is a pure function of (city, date, profile),
- * so the app, the widget, and any preview render the exact same diorama
- * for the same day.
+ * App data decisions remain deterministic where the app needs them, so the
+ * same city metadata can be handled consistently in the app and widget.
  */
 
 /** FNV-1a string hash → 32-bit unsigned int. */

@@ -9,6 +9,7 @@ export const CITY_VISUAL_PROFILES: Record<string, CityVisualProfile> = {
     landscapes: ['formalEuropeanGreen'],
     architecture: ['narrowDutchGables'],
     composition: ['heroLandmarkBreathingRoom', 'waterfrontRow'],
+    signatureLandmarks: ['rijksmuseum', 'centraal-station', 'westerkerk', 'magere-brug'],
     notes: [
       'Canal quays, bridge edges, rows of gabled houses, and canal trees should dominate over generic cobble blocks.',
     ],
@@ -35,10 +36,25 @@ export const CITY_VISUAL_PROFILES: Record<string, CityVisualProfile> = {
     landscapes: [],
     architecture: ['melbourneVictorian'],
     composition: ['oldTownCore'],
+    signatureLandmarks: ['flinders-street', 'eureka-tower', 'melbourne-central-shot-tower', 'royal-exhibition'],
     notes: [
       'Laneways, bluestone kerbs/gutters, tram corridors, Victorian facades, cafes, and street-art flecks should break up the grid.',
     ],
     sources: ['https://en.wikipedia.org/wiki/Lanes_and_arcades_of_Melbourne'],
+  },
+  tallinn: {
+    cityId: 'tallinn',
+    label: 'Tallinn medieval old town and red-roof skyline',
+    defaultSize: 11,
+    surfaces: ['tallinnMedievalCobble'],
+    landscapes: ['formalEuropeanGreen'],
+    architecture: ['tallinnMedieval'],
+    composition: ['oldTownCore', 'heroLandmarkBreathingRoom'],
+    signatureLandmarks: ['tallinn-town-hall', 'alexander-nevsky', 'tallinn-tv-tower', 'niguliste'],
+    notes: [
+      'Medieval limestone walls, red tile roofs, church spires, cobbled lanes, timber edges, and compact courtyards should dominate the plate.',
+    ],
+    sources: ['https://www.visittallinn.ee/eng/visitor/see-do/'],
   },
   tokyo: {
     cityId: 'tokyo',

@@ -8,8 +8,7 @@ home screen.
 
 ```
 ┌───────────── app (React Native) ─────────────┐
-│ generateCity(city, date) → renderCity → SVG  │
-│ SvgXml view → react-native-view-shot → PNG   │
+│ bundled Blender PNG → Image → view-shot → PNG│
 │ PNG + meta.json → App Group shared container │
 └──────────────────────┬───────────────────────┘
                        │ group.es.scroobl.cityblocks
@@ -75,7 +74,7 @@ Android branch filled in.
 
 ## Why image-based widgets?
 
-WidgetKit and Glance can't run JS or render SVG. Rasterizing in the app
-and treating the widget as a dumb picture frame is the same approach Day
-City-style apps use — it keeps the entire art pipeline in one place (the
-TypeScript engine) and both widgets trivially simple.
+WidgetKit and Glance can't run JS or render the Blender scenes. The build
+pipeline renders scenes ahead of time to PNG, and the app treats the bundled
+plate as a picture frame when writing the widget snapshot. This keeps the
+native widgets small while the visual source remains the Blender scene.

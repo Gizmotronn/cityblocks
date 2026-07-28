@@ -231,6 +231,131 @@ export const BUILTIN_LANDMARKS: BuiltinLandmark[] = [
   L('santiago', 'santa-lucia', 'Santa Lucia Hill', 'park', 'castle', ['Cerro Santa Lucia', 'Cerro Santa Lucía'], { wall: '#8c8577', roof: '#8c8577', accent: '#9db77f' }, { h: 4.2 }),
   L('santiago', 'san-cristobal', 'Cerro San Cristobal', 'park', 'standingFigure', ['San Cristobal Hill'], { wall: '#f5f3ee', roof: '#f5f3ee', accent: '#f5f3ee' }, { w: 1, d: 1, h: 5 }),
   L('santiago', 'metropolitan-cathedral', 'Santiago Metropolitan Cathedral', 'museum', 'cathedral', [], { wall: '#ede7d8', roof: '#8c8578', accent: '#8c8578' }, { w: 3, h: 4.6 }),
+
+  // --- Requested city landmark expansion -----------------------------------
+  // The target set deliberately mixes skyline buildings, civic monuments,
+  // transit architecture, bridges, churches, and public spaces. The renderer
+  // uses the silhouette variant below rather than treating these as generic
+  // palette-swapped blocks.
+  L('melbourne', 'melbourne-central-shot-tower', "Coop's Shot Tower", 'museum', 'observatory', ['Melbourne Central Shot Tower'], { wall: '#8f6e5c', roof: '#a7c4d2', accent: '#e9d7ac' }, { h: 5.2 }),
+  L('melbourne', 'melbourne-town-hall', 'Melbourne Town Hall', 'museum', 'civic', ['City Hall'], { wall: '#d7c5a5', roof: '#58636a', accent: '#b08d57' }, { w: 3, h: 4.8 }),
+  L('melbourne', 'st-patricks-cathedral', "St Patrick's Cathedral", 'museum', 'cathedral', [], { wall: '#8b8179', roof: '#3e4b51', accent: '#b08d57' }, { w: 3, h: 6.1 }),
+  L('melbourne', 'melbourne-cricket-ground', 'Melbourne Cricket Ground', 'sport', 'arena', ['MCG', 'The G'], { wall: '#7b8d6c', roof: '#c5c9c2', accent: '#d7b449' }, { w: 3, d: 3, h: 3.8 }),
+  L('melbourne', 'arts-centre-spire', 'Arts Centre Melbourne', 'music', 'tower', ['Arts Centre Spire'], { wall: '#8d969b', roof: '#b9c2c8', accent: '#d7a74a' }, { h: 6.3 }),
+  L('melbourne', 'carlton-gardens', 'Carlton Gardens', 'park', 'monument', ['Royal Exhibition Gardens'], { wall: '#6f8b6b', roof: '#9db77f', accent: '#d8bd70' }, { w: 3, h: 2.4 }),
+  L('melbourne', 'anz-gothic-bank', 'ANZ Gothic Bank', 'museum', 'civic', ['ANZ Bank Building'], { wall: '#6e514b', roof: '#343f46', accent: '#d5b069' }, { w: 2, h: 4.1 }),
+
+  L('tallinn', 'niguliste', 'Niguliste Museum', 'museum', 'cathedral', ['St Nicholas Church'], { wall: '#d5cbb7', roof: '#3f4547', accent: '#b08d57' }, { w: 3, h: 5.5 }),
+  L('tallinn', 'fat-margaret', 'Fat Margaret Tower', 'museum', 'tower', ['Paks Margareeta'], { wall: '#9d8d78', roof: '#4b514d', accent: '#b08d57' }, { w: 2, h: 4.2 }),
+  L('tallinn', 'viru-gate', 'Viru Gate', 'viewpoint', 'castle', ['Viru Värav'], { wall: '#b16c4d', roof: '#4b3e37', accent: '#d8bd70' }, { w: 3, h: 3.4 }),
+  L('tallinn', 'kadriorg-palace', 'Kadriorg Palace', 'museum', 'civic', ['Kadrioru loss'], { wall: '#c56b4b', roof: '#4f665e', accent: '#e2c58a' }, { w: 3, h: 4.1 }),
+  L('tallinn', 'tallinn-tv-tower', 'Tallinn TV Tower', 'viewpoint', 'glassTower', ['Teletorn'], { wall: '#8c9ea7', roof: '#c5d5dc', accent: '#d8a947' }, { h: 8.7 }),
+  L('tallinn', 'estonian-national-opera', 'Estonian National Opera', 'music', 'opera', ['Rahvusooper Estonia'], { wall: '#d5c5a4', roof: '#4e554f', accent: '#bc9b59' }, { w: 3, h: 4.2 }),
+
+  L('zurich', 'chagall-windows', 'Fraumünster Chagall Windows', 'museum', 'cathedral', ['Chagall Windows'], { wall: '#c9c4b4', roof: '#4f7a6b', accent: '#c5443e' }, { h: 6.2 }),
+  L('zurich', 'bahnhofstrasse', 'Bahnhofstrasse', 'shop', 'civic', ['Bahnhofstrasse Zürich'], { wall: '#d7c7a8', roof: '#70675b', accent: '#c9a227' }, { w: 3, h: 3.2 }),
+  L('zurich', 'museum-rietberg', 'Museum Rietberg', 'museum', 'civic', ['Rietberg Museum'], { wall: '#738b86', roof: '#3e4848', accent: '#b08d57' }, { w: 3, h: 3.8 }),
+  L('zurich', 'le-corbusier-pavilion', 'Le Corbusier Pavilion', 'gallery', 'museum', ['Pavillon Le Corbusier'], { wall: '#d84e3e', roof: '#e0b43e', accent: '#2e6d91' }, { w: 3, h: 2.8 }),
+  L('zurich', 'university-zurich', 'University of Zürich', 'museum', 'civic', ['Universität Zürich'], { wall: '#bdb09a', roof: '#4b514d', accent: '#c9a227' }, { w: 3, h: 4.8 }),
+  L('zurich', 'uetliberg-tower', 'Uetliberg Lookout Tower', 'viewpoint', 'tower', ['Uetliberg'], { wall: '#88938b', roof: '#49534e', accent: '#d4b35f' }, { h: 6.8 }),
+  L('zurich', 'giacometti-hall', 'Giesshübel Viaduct', 'viewpoint', 'archBridge', ['Viadukt Zürich'], { wall: '#a8583b', roof: '#a8583b', accent: '#e2c68b' }, { w: 3, h: 2.8 }),
+  L('zurich', 'lake-zurich-quay', 'Lake Zürich Quay', 'park', 'monument', ['Quaibrücke'], { wall: '#8fa5a1', roof: '#8fa5a1', accent: '#d9c176' }, { w: 3, h: 2.2 }),
+
+  L('reykjavik', 'reykjavik-city-hall', 'Reykjavík City Hall', 'museum', 'civic', ['Ráðhús Reykjavíkur'], { wall: '#7f8989', roof: '#586467', accent: '#d8a449' }, { w: 3, h: 3.4 }),
+  L('reykjavik', 'landakotskirkja', 'Landakotskirkja', 'museum', 'cathedral', ['Christ the King Cathedral'], { wall: '#8b8d89', roof: '#3f4b4d', accent: '#c2a45f' }, { h: 5.1 }),
+  L('reykjavik', 'frikirkjan', 'Fríkirkjan í Reykjavík', 'museum', 'cathedral', ['Free Church'], { wall: '#d9d6c8', roof: '#8b4d40', accent: '#8aa0a5' }, { h: 4.7 }),
+  L('reykjavik', 'einar-jonsson-museum', 'Einar Jónsson Museum', 'museum', 'civic', ['Listasafn Einars Jónssonar'], { wall: '#c7b89a', roof: '#6c665c', accent: '#a7b58a' }, { h: 3.6 }),
+  L('reykjavik', 'ithnothus', 'Iðnó Cultural House', 'music', 'civic', ['Iðnó'], { wall: '#bf7654', roof: '#4f514d', accent: '#e4bb69' }, { w: 2, h: 3.1 }),
+  L('reykjavik', 'keflavik-airport', 'Keflavík Airport', 'station', 'station', ['KEF', 'Keflavíkurflugvöllur'], { wall: '#8b9da6', roof: '#d1d7d5', accent: '#dfac44' }, { w: 3, h: 3.6 }),
+  L('reykjavik', 'blue-lagoon', 'Blue Lagoon', 'viewpoint', 'monument', ['Bláa lónið'], { wall: '#9cb9b5', roof: '#d6e5df', accent: '#74c5d1' }, { w: 3, h: 2.2 }),
+
+  L('santiago', 'plaza-de-armas', 'Plaza de Armas', 'park', 'monument', ['Santiago Plaza de Armas'], { wall: '#a9a08c', roof: '#a9a08c', accent: '#7da270' }, { w: 3, h: 2.2 }),
+  L('santiago', 'central-market', 'Mercado Central', 'market', 'station', ['Mercado Central Santiago'], { wall: '#6d7372', roof: '#49585c', accent: '#d49b4e' }, { w: 3, h: 3.2 }),
+  L('santiago', 'national-library', 'National Library of Chile', 'museum', 'civic', ['Biblioteca Nacional'], { wall: '#d6c6a8', roof: '#6b675f', accent: '#b38d4e' }, { w: 3, h: 3.8 }),
+  L('santiago', 'movistar-arena', 'Movistar Arena', 'sport', 'arena', ['Arena Santiago'], { wall: '#737d81', roof: '#c1c6c5', accent: '#d29a43' }, { w: 3, d: 3, h: 3.4 }),
+  L('santiago', 'entel-tower', 'Torre Entel', 'viewpoint', 'tower', ['Entel Tower'], { wall: '#8e9aa0', roof: '#5a646a', accent: '#d4a344' }, { h: 8.4 }),
+  L('santiago', 'neighborhood-lastarria', 'Centro Cultural Gabriela Mistral', 'gallery', 'crystalFacade', ['GAM', 'Centro GAM'], { wall: '#5f686c', roof: '#5f686c', accent: '#c89d4a' }, { w: 3, h: 3.4 }),
+  L('santiago', 'museum-memory', 'Museum of Memory and Human Rights', 'museum', 'civic', ['Museo de la Memoria'], { wall: '#8d9999', roof: '#56666b', accent: '#c6a65b' }, { w: 3, h: 3.2 }),
+
+  L('london', 'london-eye', 'London Eye', 'viewpoint', 'monument', ['The London Eye'], { wall: '#7e8f97', roof: '#7e8f97', accent: '#c9d9df' }, { w: 3, h: 5.4 }),
+  L('london', 'royal-albert-hall', 'Royal Albert Hall', 'music', 'arena', ['Albert Hall'], { wall: '#b86f49', roof: '#687d70', accent: '#d2b35f' }, { w: 3, d: 3, h: 4.5 }),
+  L('london', 'london-city-hall', 'City Hall London', 'gallery', 'wedgeTower', ['More London City Hall'], { wall: '#8aa7b1', roof: '#a9c5cb', accent: '#d6a84d' }, { w: 3, d: 2, h: 4.8 }),
+
+  L('amsterdam', 'nemo', 'NEMO Science Museum', 'museum', 'wedgeTower', ['NEMO'], { wall: '#9b815d', roof: '#a98b61', accent: '#5d8fa4' }, { w: 3, d: 2, h: 4.2 }),
+  L('amsterdam', 'eye-film-museum', 'EYE Film Museum', 'gallery', 'wedgeTower', ['EYE Filmmuseum'], { wall: '#d7d9d4', roof: '#d7d9d4', accent: '#61798b' }, { w: 3, d: 2, h: 3.6 }),
+  L('amsterdam', 'de-gooyer', 'De Gooyer Windmill', 'viewpoint', 'tower', ['Molen de Gooyer'], { wall: '#8d745c', roof: '#39403e', accent: '#c9a227' }, { h: 5.2 }),
+
+  L('oslo', 'munch-museum', 'MUNCH Museum', 'gallery', 'glassTower', ['Munchmuseet'], { wall: '#7c9298', roof: '#98b5bc', accent: '#d39d4b' }, { w: 3, h: 6.2 }),
+  L('oslo', 'holmenskollen', 'Holmenkollen Ski Jump', 'sport', 'latticeTower', ['Holmenkollbakken'], { wall: '#7f8e8a', roof: '#aeb8b2', accent: '#d4a94f' }, { w: 2, h: 7.4 }),
+  L('oslo', 'nobel-peace-center', 'Nobel Peace Center', 'gallery', 'civic', [], { wall: '#aa5e47', roof: '#515c5e', accent: '#d4af65' }, { w: 3, h: 3.2 }),
+  L('oslo', 'astrup-fearnley', 'Astrup Fearnley Museum', 'gallery', 'museum', [], { wall: '#a7b4b2', roof: '#d5d7cf', accent: '#c88e48' }, { w: 3, h: 3.1 }),
+  L('oslo', 'barcode-project', 'Barcode Project', 'viewpoint', 'crystalFacade', ['Barcode Buildings'], { wall: '#566a73', roof: '#78909a', accent: '#d3a24f' }, { w: 3, h: 5.8 }),
+  L('oslo', 'national-theatre', 'National Theatre Oslo', 'music', 'civic', ['Nationaltheatret'], { wall: '#b88462', roof: '#48524f', accent: '#d7b15f' }, { w: 3, h: 3.7 }),
+  L('oslo', 'damstredet', 'Damstredet Wooden Houses', 'museum', 'civic', ['Damstredet'], { wall: '#a85d42', roof: '#4a3c36', accent: '#e0b867' }, { w: 3, h: 2.8 }),
+
+  // --- Basel ---------------------------------------------------------------
+  L('basel', 'basel-minster', 'Basel Minster', 'museum', 'cathedral', ['Basler Münster'], { wall: '#a8483a', roof: '#39474a', accent: '#d2a54c' }, { w: 3, h: 6.4 }),
+  L('basel', 'basel-town-hall', 'Basel Town Hall', 'museum', 'civic', ['Rathaus Basel'], { wall: '#a63f36', roof: '#48504c', accent: '#d7b25e' }, { w: 3, h: 4.6 }),
+  L('basel', 'spalentor', 'Spalentor', 'viewpoint', 'castle', ['Spalen Gate'], { wall: '#9d4f3f', roof: '#3e4a44', accent: '#d8bc70' }, { w: 3, h: 4.2 }),
+  L('basel', 'mittlere-brucke', 'Mittlere Brücke', 'viewpoint', 'archBridge', ['Middle Bridge'], { wall: '#d5d0c3', roof: '#d5d0c3', accent: '#b28b4e' }, { w: 3, h: 2.5 }),
+  L('basel', 'tinguely-museum', 'Museum Tinguely', 'gallery', 'crystalFacade', ['Tinguely Museum'], { wall: '#777f80', roof: '#9ca9a7', accent: '#d4a546' }, { w: 3, h: 3.2 }),
+  L('basel', 'fondation-beyeler', 'Fondation Beyeler', 'gallery', 'museum', [], { wall: '#c8c9c0', roof: '#8e9b93', accent: '#b78f52' }, { w: 3, h: 2.8 }),
+  L('basel', 'messe-tower', 'Messeturm Basel', 'viewpoint', 'glassTower', ['Basel Trade Fair Tower'], { wall: '#7d9ca7', roof: '#a7c6ce', accent: '#d5a643' }, { h: 8.4 }),
+  L('basel', 'st-jakob-park', 'St. Jakob-Park', 'sport', 'arena', ['Joggeli'], { wall: '#66797b', roof: '#c6d0ca', accent: '#d4a94e' }, { w: 3, d: 3, h: 3.5 }),
+  L('basel', 'elisabethenkirche', 'Elisabethenkirche', 'museum', 'cathedral', [], { wall: '#d2c2a7', roof: '#46504c', accent: '#c99b4f' }, { h: 5.8 }),
+  L('basel', 'sankt-alban-tor', 'St. Alban-Tor', 'viewpoint', 'castle', ['St Alban Gate'], { wall: '#9c5545', roof: '#47504b', accent: '#d9bb6d' }, { h: 3.8 }),
+  L('basel', 'museum-kunst', 'Kunstmuseum Basel', 'gallery', 'museum', ['Basel Art Museum'], { wall: '#b8b9b2', roof: '#6b7775', accent: '#d4a54b' }, { w: 3, h: 3.8 }),
+  L('basel', 'dreilandereck', 'Dreiländereck', 'viewpoint', 'monument', ['Three Countries Corner'], { wall: '#8b9ba0', roof: '#8b9ba0', accent: '#d9b75f' }, { h: 3.8 }),
+
+  // --- Geneva --------------------------------------------------------------
+  L('geneva', 'jet-deau', 'Jet d’Eau', 'viewpoint', 'monument', ['Jet dEau', 'Water Jet'], { wall: '#a9cbd0', roof: '#a9cbd0', accent: '#e6f4f4' }, { w: 1, d: 1, h: 7.5 }),
+  L('geneva', 'st-pierre-cathedral', 'St. Pierre Cathedral', 'museum', 'cathedral', ['Cathédrale Saint-Pierre'], { wall: '#c6b69b', roof: '#4b5652', accent: '#c69b4e' }, { w: 3, h: 6.2 }),
+  L('geneva', 'palais-des-nations', 'Palais des Nations', 'museum', 'civic', ['Palace of Nations', 'UN Geneva'], { wall: '#c4b294', roof: '#52635f', accent: '#d6ad5b' }, { w: 3, h: 4.2 }),
+  L('geneva', 'reformation-wall', 'Reformation Wall', 'viewpoint', 'monument', ['Mur des Réformateurs'], { wall: '#b0a794', roof: '#b0a794', accent: '#788a77' }, { w: 3, h: 2.8 }),
+  L('geneva', 'flower-clock', 'L’Horloge Fleurie', 'park', 'monument', ['Flower Clock'], { wall: '#6f8c6c', roof: '#6f8c6c', accent: '#dc9d55' }, { w: 2, d: 1, h: 1.8 }),
+  L('geneva', 'broken-chair', 'Broken Chair', 'viewpoint', 'monument', ['Chaise cassée'], { wall: '#a95846', roof: '#a95846', accent: '#d4a34f' }, { w: 2, h: 3.2 }),
+  L('geneva', 'cern-globe', 'CERN Globe of Science and Innovation', 'museum', 'observatory', ['CERN Globe'], { wall: '#8196a0', roof: '#c3d5d7', accent: '#d6aa4a' }, { w: 3, h: 3.8 }),
+  L('geneva', 'geneva-water-fountain', 'Bâtiment des Forces Motrices', 'music', 'civic', ['BFM', 'Usine des Forces Motrices'], { wall: '#a8a59b', roof: '#666e6c', accent: '#d0a34e' }, { w: 3, h: 3.4 }),
+  L('geneva', 'university-geneva', 'University of Geneva', 'museum', 'civic', ['Uni Mail'], { wall: '#a88d70', roof: '#545e5b', accent: '#d0a552' }, { w: 3, h: 4.2 }),
+  L('geneva', 'victoria-hall', 'Victoria Hall', 'music', 'domedBasilica', [], { wall: '#d0bea3', roof: '#65756e', accent: '#c9934b' }, { w: 3, h: 4.6, domeCount: 2 }),
+  L('geneva', 'maison-tavel', 'Maison Tavel', 'museum', 'civic', ['Tavel House'], { wall: '#9f6b50', roof: '#4d4841', accent: '#d1ab5a' }, { w: 2, h: 3.4 }),
+  L('geneva', 'carouge-arcades', 'Carouge Market Square', 'market', 'civic', ['Carouge'], { wall: '#c68c61', roof: '#6d5144', accent: '#d6b267' }, { w: 3, h: 2.8 }),
+
+  // --- San Francisco -------------------------------------------------------
+  L('san-francisco', 'golden-gate', 'Golden Gate Bridge', 'viewpoint', 'bridge', ['Golden Gate'], { wall: '#a34c32', roof: '#a34c32', accent: '#e0a34f' }, { w: 3, h: 7.8 }),
+  L('san-francisco', 'transamerica-pyramid', 'Transamerica Pyramid', 'viewpoint', 'wedgeTower', [], { wall: '#d6d8d0', roof: '#d6d8d0', accent: '#7d9b9b' }, { w: 2, d: 2, h: 8.2 }),
+  L('san-francisco', 'coit-tower', 'Coit Tower', 'viewpoint', 'tower', [], { wall: '#d5d0c2', roof: '#56625f', accent: '#c89b4e' }, { h: 6.7 }),
+  L('san-francisco', 'ferry-building', 'Ferry Building', 'market', 'civic', ['San Francisco Ferry Building'], { wall: '#d7d1bd', roof: '#3f5658', accent: '#c99848' }, { w: 3, h: 5.2 }),
+  L('san-francisco', 'palace-fine-arts', 'Palace of Fine Arts', 'museum', 'domedBasilica', [], { wall: '#b0a58e', roof: '#8b887d', accent: '#d3b461' }, { w: 3, h: 5.3, domeCount: 4 }),
+  L('san-francisco', 'alcatraz', 'Alcatraz Island', 'museum', 'castle', ['Alcatraz Federal Penitentiary', 'The Rock'], { wall: '#8b8e88', roof: '#4d5553', accent: '#c9a04e' }, { w: 3, h: 4.1 }),
+  L('san-francisco', 'grace-cathedral', 'Grace Cathedral', 'museum', 'cathedral', [], { wall: '#b1ab9b', roof: '#46534f', accent: '#b98d4c' }, { w: 3, h: 6.1 }),
+  L('san-francisco', 'cable-car-turntable', 'Powell Street Cable Car Turntable', 'station', 'station', ['Cable Car Turnaround'], { wall: '#8f624d', roof: '#525d59', accent: '#d1a34f' }, { w: 2, h: 2.8 }),
+  L('san-francisco', 'salesforce-tower', 'Salesforce Tower', 'viewpoint', 'crystalFacade', ['Salesforce Transit Center'], { wall: '#7699a6', roof: '#9cbac1', accent: '#d3a34d' }, { h: 9 }),
+  L('san-francisco', 'lombard-street', 'Lombard Street', 'viewpoint', 'monument', ['Crookedest Street'], { wall: '#899b71', roof: '#899b71', accent: '#d7a44d' }, { w: 3, h: 2.4 }),
+  L('san-francisco', 'oracle-park', 'Oracle Park', 'sport', 'arena', ['AT&T Park'], { wall: '#687678', roof: '#c6c9c3', accent: '#b94934' }, { w: 3, d: 3, h: 3.6 }),
+  L('san-francisco', 'sf-moma', 'SFMOMA', 'gallery', 'museum', ['San Francisco Museum of Modern Art'], { wall: '#d1d3ce', roof: '#6e858e', accent: '#d0a34f' }, { w: 3, h: 4.2 }),
+
+  // --- New York ------------------------------------------------------------
+  L('nyc', 'rockefeller-center', 'Rockefeller Center', 'museum', 'civic', ['30 Rockefeller Plaza'], { wall: '#b8a88e', roof: '#5b5d5e', accent: '#d8aa4c' }, { w: 3, h: 5.8 }),
+  L('nyc', 'grand-central', 'Grand Central Terminal', 'station', 'station', ['Grand Central'], { wall: '#c6ae87', roof: '#7d6d56', accent: '#d6ad54' }, { w: 3, h: 4.7 }),
+  L('nyc', 'metropolitan-museum', 'The Metropolitan Museum of Art', 'museum', 'civic', ['The Met'], { wall: '#c9b99c', roof: '#596466', accent: '#d0a54c' }, { w: 3, h: 4.2 }),
+  L('nyc', 'solomon-guggenheim', 'Solomon R. Guggenheim Museum', 'gallery', 'observatory', ['Guggenheim Museum'], { wall: '#d8d4c7', roof: '#d8d4c7', accent: '#a18d67' }, { w: 3, h: 3.4 }),
+  L('nyc', 'woolworth-building', 'Woolworth Building', 'viewpoint', 'stepped', [], { wall: '#8b8175', roof: '#5c504b', accent: '#c3a55a' }, { h: 7.3, crownStyle: 'mast' }),
+  L('nyc', 'grand-army-plaza', 'Grand Army Plaza Arch', 'viewpoint', 'monument', ['Soldiers and Sailors Arch'], { wall: '#d2c7b4', roof: '#d2c7b4', accent: '#b19560' }, { w: 3, h: 3.2 }),
+
+  // --- Berlin --------------------------------------------------------------
+  L('berlin', 'brandenburg-gate', 'Brandenburg Gate', 'viewpoint', 'monument', ['Brandenburger Tor'], { wall: '#d8cfbb', roof: '#d8cfbb', accent: '#b48f4c' }, { w: 3, h: 3.7 }),
+  L('berlin', 'reichstag', 'Reichstag Building', 'museum', 'civic', ['Reichstagsgebäude'], { wall: '#b8b2a4', roof: '#82969a', accent: '#d0a54c' }, { w: 3, h: 4.6 }),
+  L('berlin', 'tv-tower', 'Berlin TV Tower', 'viewpoint', 'observatory', ['Fernsehturm', 'Berliner Fernsehturm'], { wall: '#8f9b9d', roof: '#c8d2d3', accent: '#d9aa48' }, { h: 9.2 }),
+  L('berlin', 'berlin-cathedral', 'Berlin Cathedral', 'museum', 'domedBasilica', ['Berliner Dom'], { wall: '#8e968f', roof: '#536e68', accent: '#c69f50' }, { w: 3, h: 6.6, domeCount: 4 }),
+  L('berlin', 'museum-island', 'Museum Island', 'museum', 'civic', ['Museumsinsel'], { wall: '#c4b49c', roof: '#566361', accent: '#cda653' }, { w: 3, h: 3.8 }),
+  L('berlin', 'charlottenburg-palace', 'Charlottenburg Palace', 'museum', 'civic', ['Schloss Charlottenburg'], { wall: '#d5aa60', roof: '#4a5d58', accent: '#d9bc72' }, { w: 3, h: 4.8 }),
+  L('berlin', 'victory-column', 'Berlin Victory Column', 'viewpoint', 'tower', ['Siegessäule', 'Goldelse'], { wall: '#9d874f', roof: '#c9a84f', accent: '#d7b962' }, { h: 7.3 }),
+  L('berlin', 'kaiser-wilhelm', 'Kaiser Wilhelm Memorial Church', 'museum', 'cathedral', ['Gedächtniskirche'], { wall: '#6c7270', roof: '#4f5b5a', accent: '#4d7182' }, { h: 6.5 }),
+  L('berlin', 'oberbaum-bridge', 'Oberbaum Bridge', 'viewpoint', 'bridge', ['Oberbaumbrücke'], { wall: '#a04d3f', roof: '#8a483d', accent: '#d5ab51' }, { w: 3, h: 5.5 }),
+  L('berlin', 'east-side-gallery', 'East Side Gallery', 'viewpoint', 'monument', ['Berlin Wall'], { wall: '#a1a29a', roof: '#a1a29a', accent: '#d15b4e' }, { w: 3, h: 2.2 }),
+  L('berlin', 'potsdamer-platz', 'Potsdamer Platz', 'viewpoint', 'crystalFacade', [], { wall: '#738b98', roof: '#9eb1ba', accent: '#d1a34e' }, { w: 3, h: 6.2 }),
+  L('berlin', 'konzerthaus', 'Konzerthaus Berlin', 'music', 'civic', ['Berlin Concert Hall'], { wall: '#d0c5ad', roof: '#626a64', accent: '#c6a14f' }, { w: 3, h: 4.5 }),
 ];
 
 export function landmarksForCity(cityId: string): BuiltinLandmark[] {

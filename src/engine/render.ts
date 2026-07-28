@@ -6,6 +6,7 @@ import type {
   BridgeItem,
   BuildingItem,
   CityLandmarkItem,
+  LampItem,
   PersonItem,
   RenderOptions,
   Scene,
@@ -188,6 +189,21 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
       const my = vbY + side * 0.14;
       put(`<circle cx="${mx}" cy="${my}" r="26" fill="#e8e4d8" opacity="0.9"/><circle cx="${mx - 11}" cy="${my - 5}" r="24" fill="#262c3a" opacity="0.9"/>`);
     }
+    // Distant skyline: a hazy row of silhouettes hinting the plate sits
+    // inside a bigger city, for depth beyond the diorama itself.
+    if (cond !== 'fog') {
+      const skylineY = vbY + headroom * 0.9;
+      const silhouette = night ? '#171b26' : mix(C('#9aa3ad', 1), bgBot, 0.3);
+      const n = 16;
+      const segW = (side + 60) / n;
+      let sx = vbX - 30;
+      for (let i = 0; i < n; i++) {
+        const h = rng.range(6, 32);
+        const w2 = segW * rng.range(0.55, 0.95);
+        put(`<rect x="${round1(sx)}" y="${round1(skylineY - h)}" width="${round1(w2)}" height="${round1(h + 4)}" fill="${silhouette}" opacity="0.38"/>`);
+        sx += segW;
+      }
+    }
   }
 
   // --- plate drop shadow ---------------------------------------------------
@@ -305,6 +321,12 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
         return arch.cobble;
     }
   };
+  const tramItem = scene.items.find((it): it is TramItem => it.kind === 'tram');
+  const tramLine: { axis: 'x' | 'y'; index: number } | null = tramItem
+    ? tramItem.axis === 'y'
+      ? { axis: 'y', index: Math.round(tramItem.x - 0.5) }
+      : { axis: 'x', index: Math.round(tramItem.y - 0.5) }
+    : null;
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
       const kind = scene.cells[y][x];
@@ -334,9 +356,9 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
       } else if (kind === 'park' && rng.chance(0.6)) {
         const p = iso(x + rng.range(0.2, 0.8), y + rng.range(0.2, 0.8), 0);
         put(`<ellipse cx="${round1(p.x)}" cy="${round1(p.y)}" rx="4.5" ry="2.2" fill="${C(arch.park, 1.1, true)}"/>`);
-      } else if (kind === 'street') {
-        // Faint lane line along the street's long axis (drawn sparsely).
-        if (rng.chance(0.0)) put('');
+      } else if (kind === 'street' && tramLine) {
+        const onLine = tramLine.axis === 'y' ? x === tramLine.index : y === tramLine.index;
+        if (onLine) drawTramRails(x, y, tramLine.axis, z);
       }
       drawSurfaceModuleDetail(kind, x, y, z);
     }
@@ -479,6 +501,9 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
         put(`<polygon points="${round1(c.x)},${round1(top)} ${round1(c.x) + 14},${round1(top) + 4} ${round1(c.x)},${round1(top) + 8}" fill="${C(it.color, 1)}"/>`);
         break;
       }
+      case 'lamp':
+        drawLamp(it);
+        break;
     }
   }
 
@@ -540,6 +565,15 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
   // ==========================================================================
   // Item painters (closures over the color pipeline)
   // ==========================================================================
+
+  /** Twin rails down the street the tram runs on. */
+  function drawTramRails(x: number, y: number, axis: 'x' | 'y', z: number) {
+    const railColor = C('#6b6b6b', 0.85);
+    const a = axis === 'y' ? [iso(x + 0.38, y, z + 0.008), iso(x + 0.38, y + 1, z + 0.008)] : [iso(x, y + 0.38, z + 0.008), iso(x + 1, y + 0.38, z + 0.008)];
+    const b = axis === 'y' ? [iso(x + 0.62, y, z + 0.008), iso(x + 0.62, y + 1, z + 0.008)] : [iso(x, y + 0.62, z + 0.008), iso(x + 1, y + 0.62, z + 0.008)];
+    put(`<path d="M ${round1(a[0].x)} ${round1(a[0].y)} L ${round1(a[1].x)} ${round1(a[1].y)}" stroke="${railColor}" stroke-width="1.4" opacity="0.55"/>`);
+    put(`<path d="M ${round1(b[0].x)} ${round1(b[0].y)} L ${round1(b[1].x)} ${round1(b[1].y)}" stroke="${railColor}" stroke-width="1.4" opacity="0.55"/>`);
+  }
 
   function drawSurfaceModuleDetail(kind: string, x: number, y: number, z: number) {
     if (hasSurface('dutchCanalBrickQuay')) {
@@ -754,6 +788,11 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
               fill
             );
           }
+          if (f <= 1 && rng.chance(0.14)) {
+            const gx = along === 'x' ? x + center : x + w;
+            const gy = along === 'x' ? y + d : y + center;
+            drawWindowBox(gx, gy, zc - wh);
+          }
         }
       }
     };
@@ -790,6 +829,16 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
         : [[x + w, y + t - sw, topZ], [x + w, y + t + sw, topZ], [x + w, y + t + sw, 0], [x + w, y + t - sw, 0]];
     const p = pts(corners.map(([gx, gy, z]) => iso(gx, gy, z)));
     put(`<polygon points="${p}" fill="#000" opacity="${round1(rng.range(0.06, 0.13))}"/>`);
+  }
+
+  /** A tiny flower box on the sill below a lower-floor window. */
+  function drawWindowBox(gx: number, gy: number, z: number) {
+    const p = iso(gx, gy, z);
+    put(`<rect x="${round1(p.x - 5)}" y="${round1(p.y - 2)}" width="10" height="3.4" rx="0.8" fill="${C('#5c6b4a', 1)}"/>`);
+    const flowerColors = ['#d96b8a', '#e8c34a', '#e8e8e8'];
+    for (let i = 0; i < 3; i++) {
+      put(`<circle cx="${round1(p.x + (i - 1) * 3.2)}" cy="${round1(p.y - 3)}" r="1.4" fill="${flowerColors[i]}"/>`);
+    }
   }
 
   function gableFrontPoints(
@@ -949,6 +998,7 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
     }
 
     drawChimney(b, z1, z2);
+    drawRoofClutter(b, z2);
 
     // Awning over the front (left) face's ground floor.
     if (b.awning) {
@@ -1430,6 +1480,29 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
     }
   }
 
+  /** AC units, vents, or a water tank scattered on flat/hip rooftops. */
+  function drawRoofClutter(b: BuildingItem, z2: number) {
+    if (b.roofType !== 'flat' && b.roofType !== 'hip') return;
+    if (!rng.chance(0.3)) return;
+    const n = rng.int(1, 2);
+    for (let i = 0; i < n; i++) {
+      const cx = b.x + rng.range(0.22, 0.78) * b.w;
+      const cy = b.y + rng.range(0.22, 0.78) * b.d;
+      const item = rng.pick(['ac', 'vent', 'tank'] as const);
+      if (item === 'ac') {
+        boxFaces(cx - 0.11, cy - 0.08, 0.22, 0.16, z2, z2 + 0.14, '#9aa1a6');
+      } else if (item === 'vent') {
+        const p = iso(cx, cy, z2 + 0.1);
+        put(`<rect x="${round1(p.x - 4)}" y="${round1(p.y - 7)}" width="8" height="9" rx="1.4" fill="${C('#7d746a', 1)}"/>`);
+        put(`<ellipse cx="${round1(p.x)}" cy="${round1(p.y - 7)}" rx="4" ry="1.6" fill="${C('#5c554c', 1)}"/>`);
+      } else {
+        boxFaces(cx - 0.1, cy - 0.1, 0.2, 0.2, z2, z2 + 0.32, '#b7a98f');
+        const p = iso(cx, cy, z2 + 0.32 + 0.03);
+        put(`<ellipse cx="${round1(p.x)}" cy="${round1(p.y)}" rx="6" ry="2.6" fill="${C('#a8987a', 1)}"/>`);
+      }
+    }
+  }
+
   function drawBoat(b: BoatItem) {
     const L = 1.05;
     const W2 = 0.4;
@@ -1464,5 +1537,18 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
     put(`<ellipse cx="${round1(b.x)}" cy="${round1(b.y)}" rx="2.6" ry="1.3" fill="#000" opacity="0.15"/>`);
     put(`<line x1="${round1(b.x)}" y1="${round1(b.y)}" x2="${round1(b.x)}" y2="${round1(b.y - 6.4)}" stroke="${C(p.color, 1)}" stroke-width="3.4" stroke-linecap="round"/>`);
     put(`<circle cx="${round1(b.x)}" cy="${round1(b.y - 9)}" r="2.1" fill="${C('#e8c8a8', 1)}"/>`);
+  }
+
+  function drawLamp(l: LampItem) {
+    const base = iso(l.x, l.y, 0);
+    const topZ = 2.1;
+    const top = iso(l.x, l.y, topZ);
+    put(`<ellipse cx="${round1(base.x)}" cy="${round1(base.y)}" rx="2.2" ry="1.1" fill="#000" opacity="0.14"/>`);
+    put(`<line x1="${round1(base.x)}" y1="${round1(base.y)}" x2="${round1(top.x)}" y2="${round1(top.y)}" stroke="${C('#3d3a35', 1)}" stroke-width="1.4"/>`);
+    const glow = night ? '#ffdb8a' : '#e8e2d2';
+    if (night) {
+      put(`<circle cx="${round1(top.x)}" cy="${round1(top.y)}" r="9" fill="${glow}" opacity="0.28" filter="url(#soft)"/>`);
+    }
+    put(`<circle cx="${round1(top.x)}" cy="${round1(top.y)}" r="2.4" fill="${glow}" opacity="${night ? 0.95 : 0.85}"/>`);
   }
 }

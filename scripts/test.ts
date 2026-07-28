@@ -209,6 +209,29 @@ test('cast shadows: present in clear daylight, absent at night and under overcas
   assert.ok(!overcastDay.includes('fill="#12151c"'), 'expected no shadow polygons under overcast');
 });
 
+test('street lamps and tram rails render without breaking the svg', () => {
+  const scene = {
+    size: 6,
+    cells: Array.from({ length: 6 }, (_, y) =>
+      Array.from({ length: 6 }, (_, x) => (x === 2 ? ('street' as const) : ('cobble' as const)))
+    ),
+    items: [
+      { kind: 'lamp' as const, x: 2.14, y: 1.5 },
+      { kind: 'lamp' as const, x: 2.86, y: 3.5 },
+      { kind: 'tram' as const, x: 2.5, y: 2.5, axis: 'y' as const, color: '#4a6a8a' },
+    ],
+    archetype: 'grid' as const,
+    seed: hashString('lamp-rail-test'),
+  };
+  const day = renderCity(scene, { weather: { condition: 'clear', temperatureC: 16, windKph: 5, isDay: true }, hour: 12, minute: 0 });
+  const nightSvg = renderCity(scene, { weather: { condition: 'clear', temperatureC: 10, windKph: 5, isDay: false }, hour: 22, minute: 0 });
+  for (const svg of [day, nightSvg]) {
+    assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'));
+    assert.ok(!svg.includes('NaN') && !svg.includes('undefined'));
+  }
+  assert.ok(nightSvg.includes('#ffdb8a'), 'expected lamps to glow warm at night');
+});
+
 test('hip roofs render as plausible svg for all footprints/heights', () => {
   const scene = {
     size: 6,

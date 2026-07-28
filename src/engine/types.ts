@@ -198,6 +198,12 @@ export interface FlagItem {
   color: string;
 }
 
+export interface LampItem {
+  kind: 'lamp';
+  x: number;
+  y: number;
+}
+
 export type SceneItem =
   | BuildingItem
   | TowerItem
@@ -209,7 +215,8 @@ export type SceneItem =
   | PersonItem
   | FountainItem
   | BalloonItem
-  | FlagItem;
+  | FlagItem
+  | LampItem;
 
 /** A fully generated city diorama, ready to render. */
 export interface Scene {

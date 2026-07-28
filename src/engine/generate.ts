@@ -159,6 +159,22 @@ export function generateCity(opts: GenerateOptions): Scene {
     }
   }
 
+  // Street lamps along the avenues, one side chosen at random per lamp.
+  for (const x of vStreets) {
+    for (let y = 0; y < N; y++) {
+      if (cells[y][x] === 'street' && rng.chance(0.3)) {
+        items.push({ kind: 'lamp', x: x + (rng.chance(0.5) ? 0.14 : 0.86), y: y + 0.5 });
+      }
+    }
+  }
+  for (const y of hStreets) {
+    for (let x = 0; x < N; x++) {
+      if (cells[y][x] === 'street' && rng.chance(0.3)) {
+        items.push({ kind: 'lamp', x: x + 0.5, y: y + (rng.chance(0.5) ? 0.14 : 0.86) });
+      }
+    }
+  }
+
   // -------------------------------------------------------------------------
   // 3. Parks + plaza
   // -------------------------------------------------------------------------

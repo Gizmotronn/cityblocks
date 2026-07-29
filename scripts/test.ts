@@ -45,6 +45,244 @@ test('Blender source declares independent city scenes', () => {
   assert.match(source, /rijksmuseum/);
 });
 
+test('Melbourne E class tram and track are modular, scale-locked assets', () => {
+  const entityDir = path.join(process.cwd(), 'assets', 'melbourne', 'entities');
+  const expected = [
+    'e-class-6007-route-109-tram.blend',
+    'e-class-6007-route-109-tram.glb',
+    'e-class-6007-route-109-tram.png',
+    'e-class-front-cab-module.glb',
+    'e-class-rear-cab-module.glb',
+    'e-class-centre-passenger-module.glb',
+    'e-class-articulation-module.glb',
+    'e-class-bogie-module.glb',
+    'e-class-pantograph-module.glb',
+    'embedded-track-concrete-slab-12m.glb',
+    'embedded-track-grooved-rail-12m.glb',
+    'embedded-track-straight-12m.blend',
+    'embedded-track-straight-12m.glb',
+    'embedded-track-straight-12m.png',
+    'e-class-6007-cab-detail-preview.png',
+    'e-class-6007-modular-exploded-preview.png',
+    'e-class-6007-route-109-on-track-preview.png',
+  ];
+
+  for (const name of expected) {
+    assert.ok(fs.existsSync(path.join(entityDir, name)), `${name} missing`);
+  }
+
+  for (const name of expected.filter((name) => name.endsWith('.glb'))) {
+    const glb = fs.readFileSync(path.join(entityDir, name));
+    assert.equal(glb.toString('ascii', 0, 4), 'glTF', `${name} is not a GLB`);
+    assert.equal(glb.readUInt32LE(4), 2, `${name} should use glTF 2`);
+  }
+
+  for (const name of expected.filter((name) => name.endsWith('.png'))) {
+    const png = fs.readFileSync(path.join(entityDir, name));
+    assert.equal(png.toString('ascii', 1, 4), 'PNG', `${name} is not a PNG`);
+    assert.equal(png.readUInt32BE(16), 1400, `${name} should be 1400px wide`);
+    assert.equal(png.readUInt32BE(20), 900, `${name} should be 900px high`);
+  }
+
+  const source = fs.readFileSync(
+    path.join(process.cwd(), 'scripts', 'blender', 'build_melbourne_e_class_assets.py'),
+    'utf8',
+  );
+  assert.match(source, /TRAM_LENGTH = 33\.45/);
+  assert.match(source, /TRAM_WIDTH = 2\.65/);
+  assert.match(source, /TRACK_MODULE_LENGTH = 12\.0/);
+  assert.match(source, /TRACK_GAUGE = 1\.435/);
+  assert.match(source, /Melbourne_E1_6007_Route_109_Tram/);
+  assert.match(source, /Melbourne_Embedded_Track_12m/);
+  assert.match(source, /Front_Cab_Module/);
+  assert.match(source, /Centre_Passenger_Module/);
+  assert.match(source, /Articulation_Module/);
+  assert.match(source, /Bogie_Module/);
+  assert.match(source, /Pantograph_Module/);
+});
+
+test('Flinders Street Station is a modular, two-sided Blender landmark', () => {
+  const entityDir = path.join(process.cwd(), 'assets', 'melbourne', 'entities');
+  const expected = [
+    'flinders-street-station.blend',
+    'flinders-street-station.glb',
+    'flinders-street-station.png',
+    'flinders-administration-wing-bay.blend',
+    'flinders-administration-wing-bay.glb',
+    'flinders-swanston-dome-entrance.blend',
+    'flinders-swanston-dome-entrance.glb',
+    'flinders-elizabeth-clock-tower.blend',
+    'flinders-elizabeth-clock-tower.glb',
+    'flinders-indicator-clock-row.blend',
+    'flinders-indicator-clock-row.glb',
+    'flinders-platform-canopy-24m.blend',
+    'flinders-platform-canopy-24m.glb',
+    'flinders-street-station-entrance-detail.png',
+    'flinders-street-station-modular-exploded-preview.png',
+    'flinders-street-station-platform-overview.png',
+  ];
+
+  for (const name of expected) {
+    assert.ok(fs.existsSync(path.join(entityDir, name)), `${name} missing`);
+  }
+
+  for (const name of expected.filter((name) => name.endsWith('.glb'))) {
+    const glb = fs.readFileSync(path.join(entityDir, name));
+    assert.equal(glb.toString('ascii', 0, 4), 'glTF', `${name} is not a GLB`);
+    assert.equal(glb.readUInt32LE(4), 2, `${name} should use glTF 2`);
+  }
+
+  const previewSizes = new Map([
+    ['flinders-street-station.png', [1600, 1000]],
+    ['flinders-street-station-entrance-detail.png', [1400, 1000]],
+    ['flinders-street-station-modular-exploded-preview.png', [1600, 1000]],
+    ['flinders-street-station-platform-overview.png', [1600, 1000]],
+  ]);
+  for (const [name, [width, height]] of previewSizes) {
+    const png = fs.readFileSync(path.join(entityDir, name));
+    assert.equal(png.toString('ascii', 1, 4), 'PNG', `${name} is not a PNG`);
+    assert.equal(png.readUInt32BE(16), width, `${name} has the wrong width`);
+    assert.equal(png.readUInt32BE(20), height, `${name} has the wrong height`);
+  }
+
+  const source = fs.readFileSync(
+    path.join(process.cwd(), 'scripts', 'blender', 'build_flinders_street_station.py'),
+    'utf8',
+  );
+  assert.match(source, /STATION_LENGTH = 190\.0/);
+  assert.match(source, /Swanston_Street_Dome_Entrance_Module/);
+  assert.match(source, /Elizabeth_Street_Clock_Tower_Module/);
+  assert.match(source, /Administration_Wing_Bay/);
+  assert.match(source, /Indicator_Clock_Row_Module/);
+  assert.match(source, /Platform_Canopy_24m_Module/);
+  assert.match(source, /Rear_Masonry_Course/);
+  assert.match(source, /FLINDERS STREET STATION/);
+});
+
+test('Melbourne Cricket Ground is a modular, composition-ready Blender landmark', () => {
+  const entityDir = path.join(process.cwd(), 'assets', 'melbourne', 'entities');
+  const expected = [
+    'melbourne-cricket-ground.blend',
+    'melbourne-cricket-ground.glb',
+    'melbourne-cricket-ground.png',
+    'mcg-field.blend',
+    'mcg-field.glb',
+    'mcg-stand-quadrant.blend',
+    'mcg-stand-quadrant.glb',
+    'mcg-roof-quadrant.blend',
+    'mcg-roof-quadrant.glb',
+    'mcg-external-facade-quadrant.blend',
+    'mcg-external-facade-quadrant.glb',
+    'mcg-85m-light-tower.blend',
+    'mcg-85m-light-tower.glb',
+    'mcg-scoreboard.blend',
+    'mcg-scoreboard.glb',
+    'mcg-gate.blend',
+    'mcg-gate.glb',
+    'mcg-yarra-park-apron.blend',
+    'mcg-yarra-park-apron.glb',
+    'melbourne-cricket-ground-field-bowl-preview.png',
+    'melbourne-cricket-ground-exterior-detail-preview.png',
+    'melbourne-cricket-ground-modular-exploded-preview.png',
+  ];
+
+  for (const name of expected) {
+    assert.ok(fs.existsSync(path.join(entityDir, name)), `${name} missing`);
+  }
+
+  for (const name of expected.filter((name) => name.endsWith('.glb'))) {
+    const glb = fs.readFileSync(path.join(entityDir, name));
+    assert.equal(glb.toString('ascii', 0, 4), 'glTF', `${name} is not a GLB`);
+    assert.equal(glb.readUInt32LE(4), 2, `${name} should use glTF 2`);
+  }
+
+  const previewSizes = new Map([
+    ['melbourne-cricket-ground.png', [1600, 1000]],
+    ['melbourne-cricket-ground-field-bowl-preview.png', [1600, 1000]],
+    ['melbourne-cricket-ground-exterior-detail-preview.png', [1500, 1000]],
+    ['melbourne-cricket-ground-modular-exploded-preview.png', [1600, 1000]],
+  ]);
+  for (const [name, [width, height]] of previewSizes) {
+    const png = fs.readFileSync(path.join(entityDir, name));
+    assert.equal(png.toString('ascii', 1, 4), 'PNG', `${name} is not a PNG`);
+    assert.equal(png.readUInt32BE(16), width, `${name} has the wrong width`);
+    assert.equal(png.readUInt32BE(20), height, `${name} has the wrong height`);
+  }
+
+  const source = fs.readFileSync(
+    path.join(process.cwd(), 'scripts', 'blender', 'build_melbourne_cricket_ground.py'),
+    'utf8',
+  );
+  assert.match(source, /STADIUM_LENGTH = 256\.0/);
+  assert.match(source, /LIGHT_TOWER_HEIGHT = 85\.0/);
+  assert.match(source, /LIGHT_TOWER_COUNT = 6/);
+  assert.match(source, /MCG_Field_Module/);
+  assert.match(source, /MCG_Stand_Quadrant_Module/);
+  assert.match(source, /MCG_85m_Light_Tower_Module/);
+  assert.match(source, /Continuous_Curved_Glass_Band/);
+  assert.match(source, /Melbourne_Cricket_Ground_Assembly/);
+});
+
+test('additional Melbourne landmarks export as independent modular Blender packages', () => {
+  const entityDir = path.join(process.cwd(), 'assets', 'melbourne', 'entities');
+  const expected = [
+    'rialto-towers.blend',
+    'rialto-towers.glb',
+    'rialto-towers.png',
+    'rialto-south-tower.glb',
+    'rialto-north-tower.glb',
+    'rialto-podium.glb',
+    'former-bhp-house-bourke-street.blend',
+    'former-bhp-house-bourke-street.glb',
+    'former-bhp-house-bourke-street.png',
+    'former-bhp-house-tower.glb',
+    'former-bhp-house-plaza.glb',
+    'port-melbourne-docks.blend',
+    'port-melbourne-docks.glb',
+    'port-melbourne-docks.png',
+    'port-melbourne-container-crane.glb',
+    'port-melbourne-container-stack.glb',
+    'port-melbourne-quay.glb',
+    'port-melbourne-warehouse.glb',
+    'port-melbourne-container-ship.glb',
+    'carlton-gardens.blend',
+    'carlton-gardens.glb',
+    'carlton-gardens.png',
+    'royal-exhibition-building.glb',
+    'carlton-hochgurtel-fountain.glb',
+    'carlton-gardens-landscape.glb',
+  ];
+
+  for (const name of expected) {
+    assert.ok(fs.existsSync(path.join(entityDir, name)), `${name} missing`);
+  }
+
+  for (const name of expected.filter((name) => name.endsWith('.glb'))) {
+    const glb = fs.readFileSync(path.join(entityDir, name));
+    assert.equal(glb.toString('ascii', 0, 4), 'glTF', `${name} is not a GLB`);
+    assert.equal(glb.readUInt32LE(4), 2, `${name} should use glTF 2`);
+  }
+
+  for (const name of expected.filter((name) => name.endsWith('.png'))) {
+    const png = fs.readFileSync(path.join(entityDir, name));
+    assert.equal(png.toString('ascii', 1, 4), 'PNG', `${name} is not a PNG`);
+    assert.equal(png.readUInt32BE(16), 1500, `${name} should be 1500px wide`);
+    assert.equal(png.readUInt32BE(20), 1000, `${name} should be 1000px high`);
+  }
+
+  const source = fs.readFileSync(
+    path.join(process.cwd(), 'scripts', 'blender', 'build_melbourne_landmark_batch.py'),
+    'utf8',
+  );
+  assert.match(source, /RIALTO_SOUTH_HEIGHT = 251\.1/);
+  assert.match(source, /RIALTO_SOUTH_FLOORS = 63/);
+  assert.match(source, /BHP_HOUSE_FLOORS = 40/);
+  assert.match(source, /Port_Melbourne_Container_Crane_Module/);
+  assert.match(source, /Former_BHP_House_Bourke_Street_Assembly/);
+  assert.match(source, /Royal_Exhibition_Building_Module/);
+  assert.match(source, /Carlton_Hochgurtel_Fountain_Module/);
+});
+
 test('requested landmark pass covers 150+ named places', () => {
   const ids = ['melbourne', 'tallinn', 'zurich', 'basel', 'reykjavik', 'geneva', 'santiago', 'london', 'san-francisco', 'nyc', 'amsterdam', 'oslo', 'berlin'];
   const requested = ids.flatMap((id) => landmarksForCity(id));

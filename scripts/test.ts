@@ -282,6 +282,10 @@ test('new landmark shape variants all render as plausible svg', () => {
     'steelArchBridge',
     'wedgeTower',
     'crystalFacade',
+    'pagoda',
+    'toriiGate',
+    'drawbridge',
+    'observationWheel',
   ];
   for (const variant of variants) {
     const scene = {

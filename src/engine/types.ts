@@ -129,7 +129,11 @@ export type CityLandmarkVariant =
   | 'standingFigure'
   | 'steelArchBridge'
   | 'wedgeTower'
-  | 'crystalFacade';
+  | 'crystalFacade'
+  | 'pagoda'
+  | 'toriiGate'
+  | 'drawbridge'
+  | 'observationWheel';
 
 export interface CityLandmarkItem {
   kind: 'cityLandmark';

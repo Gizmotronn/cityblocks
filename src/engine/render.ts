@@ -1478,6 +1478,99 @@ export function renderCity(scene: Scene, opts: RenderOptions = {}): string {
       return;
     }
 
+    if (l.variant === 'pagoda') {
+      // Senso-ji: stacked tiers narrowing upward, each with its own wide
+      // overhanging eave — not a single continuous roof like 'stepped'.
+      const tiers = 3;
+      const tierH = l.h / tiers;
+      for (let i = 0; i < tiers; i++) {
+        const frac = 1 - i * 0.16;
+        const z0 = i * tierH;
+        const bodyH = tierH * 0.55;
+        const tw = l.w * frac;
+        const td = l.d * frac;
+        const tx = l.x + (l.w - tw) / 2;
+        const ty = l.y + (l.d - td) / 2;
+        boxFaces(tx, ty, tw, td, z0, z0 + bodyH, l.wall);
+        const eave = 0.16;
+        face(
+          [
+            [tx - eave, ty + td + eave, z0 + bodyH],
+            [tx + tw + eave, ty + td + eave, z0 + bodyH],
+            [tx + tw * 0.5, ty + td * 0.3, z0 + tierH],
+          ],
+          C(l.roof, 0.88, true)
+        );
+        face(
+          [
+            [tx + tw + eave, ty - eave, z0 + bodyH],
+            [tx + tw + eave, ty + td + eave, z0 + bodyH],
+            [tx + tw * 0.5, ty + td * 0.3, z0 + tierH],
+          ],
+          C(l.roof, 0.66, true)
+        );
+      }
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'toriiGate') {
+      // Meiji Shrine: two pillars and two crossbeams — no enclosed volume
+      // at all, unlike every wall-based variant.
+      const legW = 0.16;
+      const gapW = l.w * 0.6;
+      const cx = l.x + l.w / 2;
+      const cy = l.y + l.d / 2;
+      const x0 = cx - gapW / 2 - legW / 2;
+      const x1 = cx + gapW / 2 - legW / 2;
+      const legH = l.h * 0.8;
+      boxFaces(x0, cy - l.d * 0.1, legW, l.d * 0.2, 0, legH, l.wall);
+      boxFaces(x1, cy - l.d * 0.1, legW, l.d * 0.2, 0, legH, l.wall);
+      boxFaces(x0 + legW * 0.5, cy - l.d * 0.06, x1 - x0 + legW * 0.5, l.d * 0.12, legH * 0.8, legH * 0.9, l.wall);
+      boxFaces(x0 - 0.14, cy - l.d * 0.14, x1 - x0 + legW + 0.28, l.d * 0.28, legH, legH + l.h * 0.1, l.wall);
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'drawbridge') {
+      // Magere Brug: a low flat timber deck with twin A-frame lifting
+      // towers and counterweight beams, not a stone arch or suspension span.
+      boxFaces(l.x, l.y + l.d * 0.4, l.w, l.d * 0.2, 0.05, 0.16, l.wall);
+      for (const tx of [l.x + l.w * 0.32, l.x + l.w * 0.68]) {
+        const baseL = iso(tx - 0.12, l.y + l.d * 0.5, 0.16);
+        const baseR = iso(tx + 0.12, l.y + l.d * 0.5, 0.16);
+        const top = iso(tx, l.y + l.d * 0.5, l.h);
+        put(`<path d="M ${round1(baseL.x)} ${round1(baseL.y)} L ${round1(top.x)} ${round1(top.y)} L ${round1(baseR.x)} ${round1(baseR.y)}" stroke="${C(l.wall, 0.8)}" stroke-width="2" fill="none"/>`);
+        const beamTip = iso(tx + 0.42, l.y + l.d * 0.5, l.h * 0.82);
+        put(`<line x1="${round1(top.x)}" y1="${round1(top.y)}" x2="${round1(beamTip.x)}" y2="${round1(beamTip.y)}" stroke="${C('#3a3226', 1)}" stroke-width="1.6"/>`);
+      }
+      drawLandmarkSignature();
+      return;
+    }
+
+    if (l.variant === 'observationWheel') {
+      // London Eye: a thin ring on a single-sided A-frame support, with
+      // small capsule pods around the rim — no rectilinear building at all.
+      const cx = l.x + l.w * 0.5;
+      const cy = l.y + l.d * 0.5;
+      const groundClearance = 0.1;
+      const centerZ = groundClearance + (l.h - groundClearance) / 2;
+      const r = (l.h - groundClearance) * 0.5 * HU;
+      const c = iso(cx, cy, centerZ);
+      const base1 = iso(cx + l.w * 0.32, cy, 0);
+      const base2 = iso(cx + l.w * 0.08, cy, 0);
+      put(`<line x1="${round1(base1.x)}" y1="${round1(base1.y)}" x2="${round1(c.x)}" y2="${round1(c.y)}" stroke="${C(l.wall, 0.85)}" stroke-width="2"/>`);
+      put(`<line x1="${round1(base2.x)}" y1="${round1(base2.y)}" x2="${round1(c.x)}" y2="${round1(c.y)}" stroke="${C(l.wall, 0.7)}" stroke-width="2"/>`);
+      put(`<circle cx="${round1(c.x)}" cy="${round1(c.y)}" r="${round1(r)}" fill="none" stroke="${C(l.wall, 1)}" stroke-width="1.6"/>`);
+      const pods = 10;
+      for (let i = 0; i < pods; i++) {
+        const ang = (i / pods) * Math.PI * 2;
+        put(`<circle cx="${round1(c.x + Math.cos(ang) * r)}" cy="${round1(c.y + Math.sin(ang) * r)}" r="2" fill="${C(l.accent, 1)}"/>`);
+      }
+      drawLandmarkSignature();
+      return;
+    }
+
     if (l.variant === 'archBridge') {
       // Solid masonry span (Charles Bridge, Rialto): arch cutouts and lamp
       // posts along the deck, not suspension towers/cables.

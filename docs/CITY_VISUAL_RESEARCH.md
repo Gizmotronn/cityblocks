@@ -712,25 +712,36 @@ took a `crownStyle: 'mast' | 'sunburst'` field (Empire State vs. Chrysler
 Building), and `tower`/`onionDomeCluster` take `hasClock`/`domeCount` so data
 drives the shape instead of every instance looking identical.
 
+A follow-up pass added four more single-purpose shapes, on the same
+leverage test (does at least one landmark need a fundamentally different
+silhouette, not just a recolor):
+
+| Variant | Used for |
+|---|---|
+| `pagoda` | Senso-ji Temple — stacked tiers, each with its own overhanging eave |
+| `toriiGate` | Meiji Shrine — two pillars and two crossbeams, no enclosed volume |
+| `drawbridge` | Magere Brug — a flat timber deck with twin A-frame lifting towers |
+| `observationWheel` | London Eye — a thin ring on an asymmetric A-frame, not a building |
+
 ### Deliberately not implemented
 
-The research proposed ~20 more bespoke shapes (a torii gate, a ski-jump ramp,
-an observation wheel, a giant onion-domed rock church, an "inside-out" frame
-for Centre Pompidou, a wave-roofed library, etc.) that each fit exactly one
-landmark. Building real geometry for a shape used once has a much worse
-effort-to-recognizability ratio than the six above, so those landmarks were
-still added to `landmarks.ts` with correct colors/height/footprint on the
-*closest existing variant* rather than skipped — e.g. Meiji Shrine and
-Temppeliaukio Church use `monument`/`observatory` as an approximation. A few
-landmarks were left out entirely because no existing variant gets meaningfully
-closer than a plain box would (Shibuya Crossing's video-screen facades, the
-London Eye's wheel, Holmenkollen/Bergisel ski jumps) — adding those would cost
-render code without paying off in recognizability at this diorama scale.
+The research proposed further bespoke shapes (a ski-jump ramp, a giant
+onion-domed rock church, an "inside-out" frame for Centre Pompidou, a
+wave-roofed library, a Manueline fortress with corner bartizans, etc.) that
+each fit exactly one landmark and didn't clear the same bar. Those landmarks
+were still added to `landmarks.ts` with correct colors/height/footprint on
+the *closest existing variant* rather than skipped — e.g. Temppeliaukio
+Church uses `observatory`, Belém Tower uses `castle`. A few were left out
+entirely because no existing variant gets meaningfully closer than a plain
+box would (Shibuya Crossing's video-screen facades, Holmenkollen/Bergisel ski
+jumps) — adding those would cost render code without paying off in
+recognizability at this diorama scale.
 
 ### Coverage
 
-`landmarksForCity()` grew from 48 to ~95 entries across all 23 gazetteer
-cities. Filler/ordinary-building typology (materials, roof color, window
+`landmarksForCity()` grew from 48 to ~96 entries across all 23 gazetteer
+cities (the London Eye was added as new rather than an existing entry
+recolored). Filler/ordinary-building typology (materials, roof color, window
 rhythm per city) was researched too but not re-implemented this pass — the
 existing `archetypes.ts` (5 broad styles) and `cityProfiles.ts` architecture
 modules already cover most of it structurally; deepening those further is a

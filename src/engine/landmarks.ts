@@ -124,7 +124,7 @@ export const BUILTIN_LANDMARKS: BuiltinLandmark[] = [
   L('amsterdam', 'oude-kerk', 'Oude Kerk', 'viewpoint', 'cathedral', ['Old Church'], { wall: '#8b5a45', roof: '#3a3a3a', accent: '#5c4a32' }, { w: 3, h: 5 }),
   L('amsterdam', 'zuiderkerk', 'Zuiderkerk', 'viewpoint', 'tower', ['South Church'], { wall: '#8b4a3a', roof: '#4a4a4a', accent: '#c9a227' }, { h: 5.6, hasClock: true }),
   L('amsterdam', 'munttoren', 'Munttoren', 'viewpoint', 'tower', ['Mint Tower'], { wall: '#8b4a3a', roof: '#4a4a4a', accent: '#c9a227' }, { h: 4.6, hasClock: true }),
-  L('amsterdam', 'magere-brug', 'Magere Brug', 'viewpoint', 'bridge', ['Skinny Bridge'], { wall: '#f2efe6', roof: '#f2efe6', accent: '#ffd98a' }, { w: 3, h: 2 }),
+  L('amsterdam', 'magere-brug', 'Magere Brug', 'viewpoint', 'drawbridge', ['Skinny Bridge'], { wall: '#f2efe6', roof: '#f2efe6', accent: '#ffd98a' }, { w: 3, h: 2 }),
   L('amsterdam', 'adam-tower', "A'DAM Tower", 'viewpoint', 'glassTower', ["A'DAM Toren", "A'DAM Lookout"], { wall: '#8c949b', roof: '#8c949b', accent: '#d94f3d' }, { h: 5.5 }),
 
   L('utrecht', 'dom-tower', 'Dom Tower', 'viewpoint', 'tower', ['Domtoren'], { wall: '#9c7a5a', roof: '#b0a78e', accent: '#c9a227' }, { h: 7.6, hasClock: true }),
@@ -181,6 +181,7 @@ export const BUILTIN_LANDMARKS: BuiltinLandmark[] = [
   L('london', 'the-shard', 'The Shard', 'viewpoint', 'glassTower', ['Shard London Bridge'], { wall: '#8fa3ae', roof: '#b8c6cc', accent: '#8fa3ae' }, { h: 8.6 }),
   L('london', 'gherkin', '30 St Mary Axe', 'viewpoint', 'glassTower', ['The Gherkin'], { wall: '#5a6e78', roof: '#8fa3ae', accent: '#d9d9d4' }, { h: 6.5 }),
   L('london', 'st-pancras', 'St Pancras Station', 'station', 'station', ['Midland Grand Hotel'], { wall: '#8c3a2e', roof: '#3a3a3a', accent: '#b08d57' }, { w: 3, h: 4.8 }),
+  L('london', 'london-eye', 'London Eye', 'viewpoint', 'observationWheel', ['Millennium Wheel'], { wall: '#d9d9d4', roof: '#d9d9d4', accent: '#7a93a8' }, { w: 3, h: 5 }),
 
   // --- Mediterranean: Lisbon / Venice -----------------------------------------
   L('lisbon', 'belem-tower', 'Belem Tower', 'viewpoint', 'castle', ['Belém Tower', 'Torre de Belem'], { wall: '#e8dfc8', roof: '#b8ad98', accent: '#b22222' }, { h: 4.4 }),
@@ -212,8 +213,8 @@ export const BUILTIN_LANDMARKS: BuiltinLandmark[] = [
 
   L('tokyo', 'tokyo-tower', 'Tokyo Tower', 'viewpoint', 'latticeTower', [], { wall: '#da542e', roof: '#da542e', accent: '#ffffff' }, { h: 7.8 }),
   L('tokyo', 'tokyo-skytree', 'Tokyo Skytree', 'viewpoint', 'latticeTower', [], { wall: '#e8eaea', roof: '#e8eaea', accent: '#2255a4' }, { h: 9.5 }),
-  L('tokyo', 'sensoji', 'Senso-ji Temple', 'museum', 'civic', ['Asakusa Kannon Temple'], { wall: '#b33a2e', roof: '#3a3a3a', accent: '#b33a2e' }, { w: 3, h: 3.6 }),
-  L('tokyo', 'meiji-shrine', 'Meiji Shrine', 'viewpoint', 'monument', ['Meiji Jingu'], { wall: '#8a7a66', roof: '#8a7a66', accent: '#8a7a66' }, { w: 3, h: 2.2 }),
+  L('tokyo', 'sensoji', 'Senso-ji Temple', 'museum', 'pagoda', ['Asakusa Kannon Temple'], { wall: '#b33a2e', roof: '#3a3a3a', accent: '#b33a2e' }, { w: 3, h: 3.6 }),
+  L('tokyo', 'meiji-shrine', 'Meiji Shrine', 'viewpoint', 'toriiGate', ['Meiji Jingu'], { wall: '#8a7a66', roof: '#8a7a66', accent: '#8a7a66' }, { w: 3, h: 2.2 }),
   L('tokyo', 'imperial-palace', 'Imperial Palace', 'museum', 'castle', ['Kokyo'], { wall: '#7d7a72', roof: '#7d7a72', accent: '#3a3a3a' }, { w: 3, h: 3.6 }),
 
   L('sydney', 'sydney-opera-house', 'Sydney Opera House', 'music', 'opera', ['Opera House'], { wall: '#c9a398', roof: '#f2ead8', accent: '#ffffff' }, { w: 3, h: 4.5 }),
